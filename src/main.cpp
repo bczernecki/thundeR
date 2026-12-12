@@ -1200,8 +1200,11 @@ void Kinematics::doSRH(int i, double p, double h, double t, double d, double a,d
     double VORT_U = -(v2.X()-v1.X()); // (h-lasth);
     double VORT_V = (v2.Y()-v1.Y()); // (h-lasth);	  
     
-    double OMEGA_rm = (SR_U_rm*VORT_U+SR_V_rm*VORT_V) / (sqrt( (SR_U_rm*SR_U_rm) + (SR_V_rm*SR_V_rm) ) );
-    double OMEGA_lm = (SR_U_lm*VORT_U+SR_V_lm*VORT_V) / (sqrt( (SR_U_lm*SR_U_lm) + (SR_V_lm*SR_V_lm) ) );
+    double OMEGA_rm = (SR_U_rm * VORT_U + SR_V_rm*VORT_V) / (sqrt( (SR_U_rm*SR_U_rm) + (SR_V_rm*SR_V_rm) ) );
+    double OMEGA_lm = (SR_U_lm * VORT_U + SR_V_lm*VORT_V) / (sqrt( (SR_U_lm*SR_U_lm) + (SR_V_lm*SR_V_lm) ) );
+
+    double OMEGA_rm_cross = (-SR_V_rm * VORT_U + SR_U_rm * VORT_V) / (sqrt( (SR_U_rm*SR_U_rm) + (SR_V_rm*SR_V_rm) ) );
+    double OMEGA_lm_cross = (-SR_V_lm * VORT_U + SR_U_lm * VORT_V) / (sqrt( (SR_U_lm*SR_U_lm) + (SR_V_lm*SR_V_lm) ) );
     
     double shear_layer = sqrt(((v2.X() - v1.X()) * (v2.X() - v1.X())) + ((v2.Y() - v1.Y()) * (v2.Y() - v1.Y())));
     
@@ -1209,6 +1212,9 @@ void Kinematics::doSRH(int i, double p, double h, double t, double d, double a,d
     
     sw13rm += OMEGA_rm;
     sw13lm += OMEGA_lm;
+
+    cw13rm += OMEGA_rm_cross;
+    cw13lm += OMEGA_lm_cross;
     
     srh13rm += tmps1;
     srh13lm += tmps2;
@@ -1263,6 +1269,11 @@ void Kinematics::doSRH(int i, double p, double h, double t, double d, double a,d
      if(h-h0 >= 1000 && h-h0 <= 6000){
         SR_16_RM += SR_M_rm;
         SR_16_LM += SR_M_lm;
+		sw16rm = sw13rm;
+        sw16lm = sw13lm;
+	    cw16rm = cw13rm;
+        cw16lm = cw13lm;
+		shear10006000m = shear_l;
         n16sr+=1;
       }
     }
@@ -1271,6 +1282,11 @@ void Kinematics::doSRH(int i, double p, double h, double t, double d, double a,d
       srh36rm = srh13rm;
       srh36lm = srh13lm;
       srh36sm = srh13sm;
+	  sw36rm = sw13rm;
+      sw36lm = sw13lm;
+	  cw36rm = cw13rm;
+      cw36lm = cw13lm;
+      shear30006000m = shear_l;
     }
     
     if(h-h0 <= 3000){
@@ -1279,6 +1295,8 @@ void Kinematics::doSRH(int i, double p, double h, double t, double d, double a,d
       srh03sm = srh13sm;
       sw03rm = sw13rm;
       sw03lm = sw13lm;
+	  cw03rm = cw13rm;
+      cw03lm = cw13lm;
       shear3000m = shear_l;
     }
     
@@ -1288,6 +1306,8 @@ void Kinematics::doSRH(int i, double p, double h, double t, double d, double a,d
       srh01sm = srh13sm;
       sw01rm = sw13rm;
       sw01lm = sw13lm;
+	  cw01rm = cw13rm;
+      cw01lm = cw13lm;
       shear1000m = shear_l;
     }	  
     
@@ -2941,6 +2961,7 @@ public:
   double BS16_var_SI();
 
   double BS500();
+  double BS5001500();
 
   double BS5002000();
   double BS5003000();
@@ -3143,15 +3164,29 @@ public:
   double EHI01_LM();
   double EHI500_LM();
 
+  double CW01_RM();
+  double CW03_RM();
+  double CW36_RM();
+  double CW16_RM();
+
+  double CW01_LM();
+  double CW03_LM();
+  double CW36_LM();
+  double CW16_LM();
+
   double SW100_RM();
   double SW500_RM();
   double SW01_RM();
   double SW03_RM();
+  double SW36_RM();
+  double SW16_RM();
 
   double SW100_LM();
   double SW500_LM();
   double SW01_LM();
   double SW03_LM();
+  double SW36_LM();
+  double SW16_LM();
 
   double SV_100_RM_FRA();
   double SV_500_RM_FRA();
@@ -5365,6 +5400,15 @@ double IndicesCollector::BS5002000(){
   return result.abs();
 }
 
+double IndicesCollector::BS5001500(){
+  int tail=cache->getHeightIndex(500);
+  int head = cache->getHeightIndex(1500);
+  Vector vtail = Get(S->ks->vw,tail);
+  Vector vhead = Get(S->ks->vw,head);
+  Vector result = vhead-vtail;
+  return result.abs();
+}
+
 double IndicesCollector::BS500(){
   int tail=0;
   int head = cache->getHeightIndex(500);  
@@ -6990,6 +7034,14 @@ double IndicesCollector::SW03_RM(){
   return S->ks->sw03rm / 3000;
 }
 
+double IndicesCollector::SW36_RM(){
+  return S->ks->sw36rm / 3000;
+}
+
+double IndicesCollector::SW16_RM(){
+  return S->ks->sw16rm / 5000;
+}
+
 double IndicesCollector::SW100_LM(){
   return S->ks->sw100lm / 100;
 }
@@ -7004,6 +7056,46 @@ double IndicesCollector::SW01_LM(){
 
 double IndicesCollector::SW03_LM(){
   return S->ks->sw03lm / 3000;
+}
+
+double IndicesCollector::SW36_LM(){
+  return S->ks->sw36lm / 3000;
+}
+
+double IndicesCollector::SW16_LM(){
+  return S->ks->sw16lm / 5000;
+}
+
+double IndicesCollector::CW01_RM(){
+  return S->ks->cw01rm / 1000;
+}
+
+double IndicesCollector::CW03_RM(){
+  return S->ks->cw03rm / 3000;
+}
+
+double IndicesCollector::CW36_RM(){
+  return S->ks->cw36rm / 3000;
+}
+
+double IndicesCollector::CW16_RM(){
+  return S->ks->cw16rm / 5000;
+}
+
+double IndicesCollector::CW01_LM(){
+  return S->ks->cw01lm / 1000;
+}
+
+double IndicesCollector::CW03_LM(){
+  return S->ks->cw03lm / 3000;
+}
+
+double IndicesCollector::CW36_LM(){
+  return S->ks->cw36lm / 3000;
+}
+
+double IndicesCollector::CW16_LM(){
+  return S->ks->cw16lm / 5000;
 }
 
 double IndicesCollector::CA500_RM(){
@@ -7827,7 +7919,21 @@ double * processSounding(double *p_, double *h_, double *t_, double *d_, double 
   vec[352]=(*S)->getIndicesCollectorPointer()->BS_01_HGL_eff();	
   vec[353]=(*S)->getIndicesCollectorPointer()->BS_01_25();
 
-	
+  vec[290]=(*S)->getIndicesCollectorPointer()->SW36_RM();
+  vec[291]=(*S)->getIndicesCollectorPointer()->SW16_RM();
+  vec[290]=(*S)->getIndicesCollectorPointer()->SW36_LM();
+  vec[291]=(*S)->getIndicesCollectorPointer()->SW16_LM();
+
+  vec[290]=(*S)->getIndicesCollectorPointer()->CW01_RM();
+  vec[291]=(*S)->getIndicesCollectorPointer()->CW03_RM();
+  vec[290]=(*S)->getIndicesCollectorPointer()->CW36_RM();
+  vec[291]=(*S)->getIndicesCollectorPointer()->CW16_RM();
+
+  vec[290]=(*S)->getIndicesCollectorPointer()->CW01_LM();
+  vec[291]=(*S)->getIndicesCollectorPointer()->CW03_LM();
+  vec[290]=(*S)->getIndicesCollectorPointer()->CW36_LM();
+  vec[291]=(*S)->getIndicesCollectorPointer()->CW16_LM();
+
   //vec[324]=(*S)->getIndicesCollectorPointer()->M05Height();
   //vec[325]=(*S)->getIndicesCollectorPointer()->M15Height();
   //vec[326]=(*S)->getIndicesCollectorPointer()->M20Height();
