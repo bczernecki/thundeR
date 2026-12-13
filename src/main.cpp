@@ -5679,15 +5679,15 @@ double IndicesCollector::SRH16RM(){
 }
 
 double IndicesCollector::SRH06_diff_RM(){
-  return (S->ks->srh16rm - S->ks->srh01rm)
+  return (S->ks->srh16rm - S->ks->srh01rm);
 }
 
 double IndicesCollector::SRH06_diff_LM(){
-  return (S->ks->srh16lm - S->ks->srh01lm)
+  return (S->ks->srh16lm - S->ks->srh01lm);
 }
 
 double IndicesCollector::SRH16_diff_RMLM(){
-  return (S->ks->srh16rm - S->ks->srh16lm)
+  return (S->ks->srh16rm - S->ks->srh16lm);
 }
 
 double IndicesCollector::SRH100LM(){
@@ -5719,7 +5719,7 @@ double IndicesCollector::SRH13_LM(){
 }
 
 double IndicesCollector::SRH16LM(){
-  return S->ks->srh16lm
+  return S->ks->srh16lm;
 }
 
 double IndicesCollector::SRH01SM(){
