@@ -358,6 +358,25 @@
 #'  \item 	BS_01_HGL
 #'  \item 	BS_01_HGL_eff
 #'  \item 	BS_01_25
+#'  \item 	SV_36km_RM
+#'  \item 	SV_16km_RM
+#'  \item 	SV_36km_LM
+#'  \item 	SV_16km_LM
+#'  \item 	CV_01km_RM
+#'  \item 	CV_03km_RM
+#'  \item 	CV_36km_RM
+#'  \item 	CV_16km_RM
+#'  \item 	CV_01km_LM
+#'  \item 	CV_03km_LM
+#'  \item 	CV_36km_LM
+#'  \item 	CV_16km_LM
+#'  \item 	BS_5001500m
+#'  \item 	SRW_16km_RM
+#'  \item 	SRW_16km_LM
+#'  \item 	SRH_01km_16km_diff_RM
+#'  \item 	SRH_01km_16km_diff_LM
+#'  \item 	SRH_16km_diff_RMLM
+
 #' }
 #'
 #' @param pressure pressure [hPa]
@@ -761,6 +780,24 @@ sounding_compute = function(pressure, altitude, temp, dpt, wd, ws,
 "RH_SB_LCL_3km",
 "BS_01_HGL",
 "BS_01_HGL_eff",
-"BS_01_25")
+"BS_01_25",
+"SV_36km_RM",
+"SV_16km_RM",
+"SV_36km_LM",
+"SV_16km_LM",
+"CV_01km_RM",
+"CV_03km_RM",
+"CV_36km_RM",
+"CV_16km_RM",
+"CV_01km_LM",
+"CV_03km_LM",
+"CV_36km_LM",
+"CV_16km_LM",
+"BS_5001500m",
+"SRW_16km_RM",
+"SRW_16km_LM",
+"SRH_01km_16km_diff_RM",
+"SRH_01km_16km_diff_LM",
+"SRH_16km_diff_RMLM")
 return(tmp)
 }
