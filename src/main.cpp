@@ -1324,26 +1324,26 @@ void Kinematics::doSRH(int i, double p, double h, double t, double d, double a,d
      if(h-h0 >= 1000 && h-h0 <= 6000){
         SR_16_RM += SR_M_rm;
         SR_16_LM += SR_M_lm;
-		sw16rm = sw13rm;
-        sw16lm = sw13lm;
-	    cw16rm = cw13rm;
-        cw16lm = cw13lm;
-		srh16rm = srh13rm;
-        srh16lm = srh13lm;
-        srh16sm = srh13sm;
-		shear10006000m = shear_l;
+        sw16rm = sw13rm - sw01rm;
+        sw16lm = sw13lm - sw01lm;
+        cw16rm = cw13rm - cw01rm;
+        cw16lm = cw13lm - cw01lm;
+        srh16rm = srh13rm - srh01rm;
+        srh16lm = srh13lm - srh01lm;
+        srh16sm = srh13sm - srh01sm;
+        shear10006000m = shear_l - shear1000m;
         n16sr+=1;
       }
     }
     
     if(h-h0 >= 3000 && h-h0 <= 6000){
-      srh36rm = srh13rm;
-      srh36lm = srh13lm;
-      srh36sm = srh13sm;
-	  sw36rm = sw13rm;
-      sw36lm = sw13lm;
-	  cw36rm = cw13rm;
-      cw36lm = cw13lm;
+      srh36rm = srh13rm - srh03rm;
+      srh36lm = srh13lm - srh03lm;
+      srh36sm = srh13sm - srh03sm;
+      sw36rm = sw13rm - sw03rm;
+      sw36lm = sw13lm - sw03lm;
+      cw36rm = cw13rm - cw03rm;
+      cw36lm = cw13lm - cw03lm;
       shear30006000m = shear_l;
     }
  
