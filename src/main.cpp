@@ -659,6 +659,10 @@ private:
   double srh36rm;
   double srh36sm;
 
+  double srh16lm;
+  double srh16rm;
+  double srh16sm;
+
   double sw100rm;
   double sw100lm;
 
@@ -813,6 +817,10 @@ public:
     srh36rm = 0;
     srh36sm = 0;
 
+    srh16lm = 0;
+    srh16rm = 0;
+    srh16sm = 0;
+
     sw100rm = 0;
     sw100lm = 0;
 
@@ -965,6 +973,10 @@ Kinematics::Kinematics(){
   srh36lm = 0;
   srh36rm = 0;
   srh36sm = 0;
+
+  srh16lm = 0;
+  srh16rm = 0;
+  srh16sm = 0;
   
   SR_500_RM=0;
   SR_1000_RM=0;
@@ -1316,6 +1328,9 @@ void Kinematics::doSRH(int i, double p, double h, double t, double d, double a,d
         sw16lm = sw13lm;
 	    cw16rm = cw13rm;
         cw16lm = cw13lm;
+		srh16rm = srh13rm;
+        srh16lm = srh13lm;
+        srh16sm = srh13sm;
 		shear10006000m = shear_l;
         n16sr+=1;
       }
@@ -1331,7 +1346,7 @@ void Kinematics::doSRH(int i, double p, double h, double t, double d, double a,d
       cw36lm = cw13lm;
       shear30006000m = shear_l;
     }
-    
+ 
     if(h-h0 <= 3000){
       srh03rm = srh13rm;
       srh03lm = srh13lm;
@@ -5660,7 +5675,7 @@ double IndicesCollector::SRH13_RM(){
 }
 
 double IndicesCollector::SRH16RM(){
-  return (S->ks->srh36rm + S->ks->srh03rm) - S->ks->srh01rm;
+  return S->ks->srh16rm;
 }
 
 double IndicesCollector::SRH06_diff_RM(){
@@ -5704,7 +5719,7 @@ double IndicesCollector::SRH13_LM(){
 }
 
 double IndicesCollector::SRH16LM(){
-  return (S->ks->srh36lm + S->ks->srh03lm) - S->ks->srh01lm;
+  return S->ks->srh16lm
 }
 
 double IndicesCollector::SRH01SM(){
@@ -8697,6 +8712,24 @@ double * sounding_default2(double* pressure,
 //'  \item 	BS_01_HGL
 //'  \item 	BS_01_HGL_eff
 //'  \item 	BS_01_25
+//'  \item 	SV_36km_RM
+//'  \item 	SV_16km_RM
+//'  \item 	SV_36km_LM
+//'  \item 	SV_16km_LM
+//'  \item 	CV_01km_RM
+//'  \item 	CV_03km_RM
+//'  \item 	CV_36km_RM
+//'  \item 	CV_16km_RM
+//'  \item 	CV_01km_LM
+//'  \item 	CV_03km_LM
+//'  \item 	CV_36km_LM
+//'  \item 	CV_16km_LM
+//'  \item 	BS_5001500m
+//'  \item 	SRW_16km_RM
+//'  \item 	SRW_16km_LM
+//'  \item 	SRH_01km_16km_diff_RM
+//'  \item 	SRH_01km_16km_diff_LM
+//'  \item 	SRH_16km_diff_RMLM
 
 //////////////////////////////
 //'  \item 	HGT_ISO_M05
