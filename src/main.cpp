@@ -673,20 +673,43 @@ private:
 
   double sw01rm;
   double sw01lm;
-  
+
+  double cw01rm;
+  double cw01lm;
+
   double sw03rm;
   double sw03lm;
+
+  double cw03rm;
+  double cw03lm;
+
+  double sw36rm;
+  double sw36lm;
+
+  double cw36rm;
+  double cw36lm;
+
+  double sw16rm;
+  double sw16lm;
+
+  double cw16rm;
+  double cw16lm;
 
   double shear100m;
   double shear500m;
   double shear1000m; 
   double shear3000m;
+  double shear10006000m;
+  double shear30006000m;
 
   double shear100m2;
   double shear500m2;
 
   double sw13rm;
   double sw13lm;
+
+  double cw13rm;
+  double cw13lm;
   
   double sw13rmf;
   double sw13lmf;
@@ -804,9 +827,23 @@ public:
 
     sw01rm = 0;
     sw01lm = 0;
+    cw01rm = 0;
+    cw01lm = 0;
     
     sw03rm = 0;
     sw03lm = 0;
+    cw03rm = 0;
+    cw03lm = 0;
+	  
+    sw36rm = 0;
+    sw36lm = 0;
+    cw36rm = 0;
+    cw36lm = 0;
+
+    sw16rm = 0;
+    sw16lm = 0;
+    cw16rm = 0;
+    cw16lm = 0;
 
     shear100m = 0;
     shear500m = 0;
@@ -816,10 +853,16 @@ public:
 
     shear1000m = 0;
     shear3000m = 0;
-    
+
+    shear10006000m = 0;
+    shear30006000m = 0;
+	  
     sw13rm = 0;
     sw13lm = 0;
-    
+
+    cw13rm = 0;
+    cw13lm = 0;
+
     sw13lmf=0;
     sw13rmf=0;  
     shear_l=0;
@@ -3031,6 +3074,10 @@ public:
   double SRH36RM();
   double SRH13_RM();
   double SRH16RM();
+
+  double SRH06_diff_RM();
+  double SRH06_diff_LM();
+  double SRH16_diff_RMLM();
 
   double SRH100LM();
   double SRH250LM();
@@ -5616,6 +5663,18 @@ double IndicesCollector::SRH16RM(){
   return (S->ks->srh36rm + S->ks->srh03rm) - S->ks->srh01rm;
 }
 
+double IndicesCollector::SRH06_diff_RM(){
+  return (S->ks->srh16rm - S->ks->srh01rm)
+}
+
+double IndicesCollector::SRH06_diff_LM(){
+  return (S->ks->srh16lm - S->ks->srh01lm)
+}
+
+double IndicesCollector::SRH16_diff_RMLM(){
+  return (S->ks->srh16rm - S->ks->srh16lm)
+}
+
 double IndicesCollector::SRH100LM(){
   return S->ks->srh100lm;
 }
@@ -7523,7 +7582,7 @@ double IndicesCollector::SB_ebuoyancy_3km(){
 
 double * processSounding(double *p_, double *h_, double *t_, double *d_, double *a_, double *v_, int length, double dz, Sounding **S, double* meanlayer_bottom_top, Vector storm_motion){
   *S = new Sounding(p_,h_,t_,d_,a_,v_,length, dz, meanlayer_bottom_top, storm_motion);
-  double * vec = new double[354];
+  double * vec = new double[372];
 
 // SB parcel
   vec[0]=(*S)->getIndicesCollectorPointer()->VSurfaceBasedCAPE();
@@ -7919,20 +7978,24 @@ double * processSounding(double *p_, double *h_, double *t_, double *d_, double 
   vec[352]=(*S)->getIndicesCollectorPointer()->BS_01_HGL_eff();	
   vec[353]=(*S)->getIndicesCollectorPointer()->BS_01_25();
 
-  vec[290]=(*S)->getIndicesCollectorPointer()->SW36_RM();
-  vec[291]=(*S)->getIndicesCollectorPointer()->SW16_RM();
-  vec[290]=(*S)->getIndicesCollectorPointer()->SW36_LM();
-  vec[291]=(*S)->getIndicesCollectorPointer()->SW16_LM();
-
-  vec[290]=(*S)->getIndicesCollectorPointer()->CW01_RM();
-  vec[291]=(*S)->getIndicesCollectorPointer()->CW03_RM();
-  vec[290]=(*S)->getIndicesCollectorPointer()->CW36_RM();
-  vec[291]=(*S)->getIndicesCollectorPointer()->CW16_RM();
-
-  vec[290]=(*S)->getIndicesCollectorPointer()->CW01_LM();
-  vec[291]=(*S)->getIndicesCollectorPointer()->CW03_LM();
-  vec[290]=(*S)->getIndicesCollectorPointer()->CW36_LM();
-  vec[291]=(*S)->getIndicesCollectorPointer()->CW16_LM();
+  vec[354]=(*S)->getIndicesCollectorPointer()->SW36_RM();
+  vec[355]=(*S)->getIndicesCollectorPointer()->SW16_RM();
+  vec[356]=(*S)->getIndicesCollectorPointer()->SW36_LM();
+  vec[357]=(*S)->getIndicesCollectorPointer()->SW16_LM();
+  vec[358]=(*S)->getIndicesCollectorPointer()->CW01_RM();
+  vec[359]=(*S)->getIndicesCollectorPointer()->CW03_RM();
+  vec[360]=(*S)->getIndicesCollectorPointer()->CW36_RM();
+  vec[361]=(*S)->getIndicesCollectorPointer()->CW16_RM();
+  vec[362]=(*S)->getIndicesCollectorPointer()->CW01_LM();
+  vec[363]=(*S)->getIndicesCollectorPointer()->CW03_LM();
+  vec[364]=(*S)->getIndicesCollectorPointer()->CW36_LM();
+  vec[365]=(*S)->getIndicesCollectorPointer()->CW16_LM();
+  vec[366]=(*S)->getIndicesCollectorPointer()->BS5001500();
+  vec[367]=(*S)->getIndicesCollectorPointer()->MeanSR16_RM();
+  vec[368]=(*S)->getIndicesCollectorPointer()->MeanSR16_LM();
+  vec[369]=(*S)->getIndicesCollectorPointer()->SRH06_diff_RM();
+  vec[370]=(*S)->getIndicesCollectorPointer()->SRH06_diff_LM();
+  vec[371]=(*S)->getIndicesCollectorPointer()->SRH16_diff_RMLM();
 
   //vec[324]=(*S)->getIndicesCollectorPointer()->M05Height();
   //vec[325]=(*S)->getIndicesCollectorPointer()->M15Height();
@@ -8688,7 +8751,7 @@ double * sounding_default2(double* pressure,
    int mulen,sblen,mllen,dnlen,mustart,mlstart;
    
    double *result = sounding_default2(p,h,t,d,a,v,size,&sret,q, interpolate_step, mlp, sm);
-   int reslen= 354;
+   int reslen= 372;
    int maxl=reslen;
    if(export_profile[0]==1){
      plen = sret->p->size();
