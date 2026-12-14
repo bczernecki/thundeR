@@ -47,6 +47,31 @@ repository:
 remotes::install_github("bczernecki/thunder")
 ```
 
+#### Installing from source: check your compiler flags
+
+Installing the development version compiles the C++ code on your machine, and
+the computation speed depends on the optimization level used by the compiler.
+By default R uses `-O2`, so usually nothing needs to be done. However, if you
+have a custom `~/.R/Makevars` file (`~/.R/Makevars.win` on Windows) that
+overrides `CXXFLAGS` without any `-O` flag, the package will be compiled without
+optimization and computations may be about 2 times slower.
+
+You can check the flags used on your machine by running in a terminal:
+
+``` bash
+R CMD config CXXFLAGS
+```
+
+If the output does not contain `-O2` (or `-O3`), add it to the `CXXFLAGS` line in
+your `~/.R/Makevars`, e.g.:
+
+``` make
+CXXFLAGS = -O2
+```
+
+and re-install the package. Binary packages installed from CRAN on Windows and
+macOS are already compiled with optimization.
+
 ### Usage
 
 #### Draw Skew-T, hodograph and convective parameters on a single layout and export to png file
