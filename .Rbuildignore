@@ -21,3 +21,4 @@ inst/tools/*
 ^inst/.DS_Store
 ^.Rproj.user/*
 Vienna.png
+^CLAUDE\.md$

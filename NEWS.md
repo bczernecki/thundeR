@@ -1,3 +1,11 @@
+# thundeR 2.0.0
+
+* Major speed-up of the C++ engine: vertical profiles and parcel trajectories are now stored in `std::vector` instead of `std::list`. `sounding_compute()` is about 1.4x, 2x and 3.7x faster for `accuracy` 1, 2 and 3 respectively
+* **Breaking change:** `PRCP_WATER_eff` values differ from previous versions. The previous implementation used a layer shifted by one level and read outside of the mixing-ratio profile at the lowest layer; it now uses the same layers as `PRCP_WATER`. All other parameters are unchanged
+* `get_sounding()` uses the new University of Wyoming sounding service (`https://weather.uwyo.edu/wsgi/sounding`), as the previous endpoints stopped working. The service may return levels without wind data, which were not present before
+* `sounding_export()` no longer triggers `subscript out of bounds` warnings and handles the `storm_motion` argument in the same way as `sounding_compute()`
+* Fixed reads from empty containers in the C++ module
+
 # thundeR 1.1.1
 
 * Improvements in C++ algorithm responsible for more accurate computations of parcel trajectories and related thermodynamic indices

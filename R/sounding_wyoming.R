@@ -3,13 +3,13 @@
 
 sounding_wyoming = function(wmo_id, 
                             yy, mm, dd, hh, min = 00, 
-                            bufr = FALSE,
+                            source = "AUTODETECT",
                             allow_failure = TRUE) {
   
   if (allow_failure) {
     tryCatch(sounding_wyoming_bp(wmo_id, 
                                  yy, mm, dd, hh, min, 
-                                 bufr = bufr), 
+                                 source = source), 
              error = function(e) {
                message(paste("Problems with downloading data.",
                              "Run function with argument allow_failure = FALSE",
@@ -17,7 +17,7 @@ sounding_wyoming = function(wmo_id,
   } else {
     sounding_wyoming_bp(wmo_id, 
                         yy, mm, dd, hh, min, 
-                        bufr = bufr)
+                        source = source)
   }
 }
 
@@ -25,7 +25,7 @@ sounding_wyoming = function(wmo_id,
 #' @noRd
 sounding_wyoming_bp = function(wmo_id,
                                yy, mm, dd, hh, min, 
-                               bufr = bufr) {
+                               source = source) {
   
   if (length(yy) != 1 || length(mm) != 1 || length(dd) != 1 || length(hh) != 1) {
     stop("The function supports downloading data for a given day. Please change arguments yy, mm, dd, hh to single values")
@@ -40,15 +40,18 @@ sounding_wyoming_bp = function(wmo_id,
   hh = formatC(hh, width = 2, format = "d", flag = "0")
   min = formatC(min, width = 2, format = "d", flag = "0")
   
-  if (bufr) {
-    url = paste0("http://weather.uwyo.edu/cgi-bin/bufrraob.py?src=bufr&datetime=", 
-                 yy, "-", mm, "-", dd, "+", hh, ":", min, ":00&id=", 
-                 sprintf("%05d", wmo_id), "&type=TEXT:LIST")
+  if (toupper(source) == "BUFR") {
+    src = "BUFR"
+  } else if (toupper(source) == "TEMP") {
+    src = "FM35"
   } else {
-    url = paste0("http://weather.uwyo.edu/cgi-bin/sounding?TYPE=TEXT%3ALIST&YEAR=",
-                 yy, "&MONTH=", mm, "&FROM=", dd, hh, "&TO=", dd, hh, "&STNM=",
-                 sprintf("%05d", wmo_id))
+    src = "UNKNOWN" # format detected automatically by the server
   }
+  
+  url = paste0("https://weather.uwyo.edu/wsgi/sounding?datetime=", 
+               yy, "-", mm, "-", dd, 
+               "%20", hh, ":", min, ":00&id=", 
+               sprintf("%05d", wmo_id), "&src=", src, "&type=TEXT:LIST")
   
   temp = tempfile()
   test_url(url, temp)
@@ -71,20 +74,13 @@ sounding_wyoming_bp = function(wmo_id,
     colnames(df) = c("PRES", "HGHT", "TEMP", "DWPT", "RELH", "MIXR",
                      "DRCT", "SKNT", "THTA", "THTE", "THTV")
     
-    if (bufr == FALSE) {
-      # the section below is not valid for BUFR decoded data:
-      txt = read.fwf(file = temp, skip = sects[2] + 1, widths = 1000,
-                     n = (sects[3] - (sects[2] + 2)), stringsAsFactors = FALSE)$V1
-      df2 = as.data.frame(matrix(data = unlist(strsplit(txt, split = ": ")), ncol = 2, byrow = TRUE))
-      colnames(df2) = c("parameter"," value")
-    } else {
-      # for bufr data try to read only the most essential metadata
-      ind = grep(pattern = "Observations", txt$V1)
-      df2 = data.frame(bufr_metadata = gsub("<.*?>", "", txt$V1[ind:(ind + 1)]), 
-                       stringsAsFactors = FALSE)
-      # and convert m/s to knots to stay in alignment with the default format used:
-      df$SKNT = round(df$SKNT * 1.9438, 1)
-    }
+    # the service reports wind speed in m/s; convert to knots used across the package:
+    df$SKNT = round(df$SKNT * 1.9438, 1)
+    
+    ind = grep(pattern = "Observations", txt$V1)
+    df2 = data.frame(sounding_metadata = gsub("<.*?>", "", txt$V1[ind:(ind + 1)]), 
+                     stringsAsFactors = FALSE)
+    
     df = list(df, df2)
     
   } else { # end of checking file size / problems with internet connection
