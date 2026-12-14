@@ -1,7 +1,6 @@
 #include <Rcpp.h>
 #include <cmath>
 #include <iostream>
-#include <list>
 #include <cstddef>
 #include <cstdlib>
 #include <algorithm>
@@ -39,10 +38,10 @@ double alcl(double ts, double tds, double ps, double tmp);
 
 template <typename Typ>
 
-Typ Get(list<Typ> *lista, int index){
-  typename std::list<Typ>::iterator it = lista->begin();
-  if(index<lista->size())std::advance(it, index);
-  return *it;
+Typ Get(vector<Typ> *lista, int index){
+  // out-of-range (including negative) indices fall back to the first element
+  if((size_t)index < lista->size()) return (*lista)[index];
+  return (*lista)[0];
 }
 
 double sign(double x){
@@ -526,7 +525,7 @@ void setPressureIndex(int parrayI, int index, Cache *C){
 class Kinematics:public InfoCollector{
   friend class IndicesCollector;
 private:
-  list<Vector> *vw;
+  vector<Vector> *vw;
   Vector mean0;
   Vector mean6;
   double nsurf;
@@ -915,7 +914,7 @@ Kinematics::Kinematics(){
   this->mean020 = Vector(0,0,0);
   
   this->lasth = h0;
-  this->vw = new list<Vector>();
+  this->vw = new vector<Vector>();
   this->llj = Vector(0, 0, 0);
   n2=0;
   n3=0;
@@ -1222,10 +1221,10 @@ void Kinematics::doSRH(int i, double p, double h, double t, double d, double a,d
   
  if ((size_t)i < vw->size()-1 && h-h0<=6000){
       
-    std::list<Vector>::iterator it = vw->begin();
+    std::vector<Vector>::iterator it = vw->begin();
     std::advance(it, i);
     
-    std::list<Vector>::iterator it2 = vw->begin();
+    std::vector<Vector>::iterator it2 = vw->begin();
     std::advance(it2, i+1);
     
     Vector v1 = *it;
@@ -1399,10 +1398,10 @@ void Kinematics::doSRH2(int i, double p, double h, double t, double d, double a,
   
  if ((size_t)i < vw->size()-1 && h-h0<=6000){
 
-    std::list<Vector>::iterator it = vw->begin();
+    std::vector<Vector>::iterator it = vw->begin();
     std::advance(it, i);
     
-    std::list<Vector>::iterator it2 = vw->begin();
+    std::vector<Vector>::iterator it2 = vw->begin();
     std::advance(it2, i+1);
     
     Vector v1 = *it;
@@ -1570,8 +1569,8 @@ private:
   
   void free();
   
-  void testSpecificLCL(int i,double p,double t,double tmr, double tda, int* lclInd_, int* lfcInd_, list<double>* curve_, double*os_);
-  void doRest(int i, double p,double h, double t, double TSA, int* lfcInd_, double* cape_, double* to3, double* to2, double* cin_, int* elInd_, list<double>* curve_);
+  void testSpecificLCL(int i,double p,double t,double tmr, double tda, int* lclInd_, int* lfcInd_, vector<double>* curve_, double*os_);
+  void doRest(int i, double p,double h, double t, double TSA, int* lfcInd_, double* cape_, double* to3, double* to2, double* cin_, int* elInd_, vector<double>* curve_);
   void putClassicLine(int i, double p, double h, double t,double d, double a, double v);
   void putVirtualLine(int i, double p, double h, double t, double d, double a, double v);
   
@@ -1585,10 +1584,10 @@ public:
       NCAPE_N += 1;
     }
   } 
-  list<double> *values;
-  list<double> *virtualValues;
+  vector<double> *values;
+  vector<double> *virtualValues;
   double lasth;
-  list<double> *getVirtualValues(){
+  vector<double> *getVirtualValues(){
     return this->virtualValues;
   }
   int startIndex;
@@ -1607,8 +1606,8 @@ public:
 void LapseRate::allocate(){
   NCAPE=0;
   NCAPE_N=0;
-  values = new list<double>();
-  virtualValues = new list<double>();
+  values = new vector<double>();
+  virtualValues = new vector<double>();
   cape = cin = to3cape = to2cape = vcape = vcin = vto3cape = vto2cape = os = o = w = vos=vo=vw=dcape=dvcape=0;
   vcin500 = 0;
   RH_loop = 0;
@@ -1669,7 +1668,7 @@ void LapseRate::setInitialConditions(int i, double p, double h, double t, double
   this->lasth = h;
   this->tch= W(d,p);
 }
-void LapseRate::testSpecificLCL(int i,double p,double t,double tmr, double tda, int* lclInd_, int* lfcInd_, list<double>* curve_, double*os_){
+void LapseRate::testSpecificLCL(int i,double p,double t,double tmr, double tda, int* lclInd_, int* lfcInd_, vector<double>* curve_, double*os_){
   if ((*lclInd_) == -1)
   {
     if (tmr < tda)
@@ -1686,7 +1685,7 @@ void LapseRate::testSpecificLCL(int i,double p,double t,double tmr, double tda, 
     }
   }
 }
-void LapseRate::doRest(int i, double p,double h, double t, double TSA, int* lfcInd_, double* cape_, double* to3, double* to2, double* cin_, int* elInd_, list<double>* curve_){
+void LapseRate::doRest(int i, double p,double h, double t, double TSA, int* lfcInd_, double* cape_, double* to3, double* to2, double* cin_, int* elInd_, vector<double>* curve_){
   curve_->push_back(TSA);
   double dz = abs(h - lasth);
   double tcap = g * dz * (TSA - t) / (t + kel);
@@ -1743,8 +1742,8 @@ void LapseRate::putClassicLine(int i, double p, double h, double t,double d, dou
 }
 void LapseRate::prepareForDCAPE(){
   this->free();
-  values = new list<double>();
-  virtualValues = new list<double>();
+  values = new vector<double>();
+  virtualValues = new vector<double>();
   cape = cin = to3cape = to2cape = vcape = vcin = vto3cape = vto2cape = 0;
   dcape = 0;
   dvcape = 0;
@@ -1755,7 +1754,7 @@ void LapseRate::prepareForDCAPE(){
 void LapseRate::putVirtualLine(int i, double p, double h, double t, double d, double a, double v)
 {
   this->vLclIndex = lclIndex;
-  double t_parcel = *(--(this->values->end()));
+  double t_parcel = this->values->empty() ? 0 : this->values->back();
   if(this->vLclIndex!=-1)tch=W(t_parcel,p);
   
   double tw = W(d, p);
@@ -2039,10 +2038,10 @@ public:
   double mthet;
   double mthetn;
   
-  list<double>* wbt;
-  list<double>* oe;
-  list<double>* mixing;
-  list<double>* virt;
+  vector<double>* wbt;
+  vector<double>* oe;
+  vector<double>* mixing;
+  vector<double>* virt;
   
   double meanhum1;
   double meand1b;
@@ -2067,10 +2066,10 @@ public:
   double meanmxr2;
   double meand2;  
 
-  list<double>* MSE0;
-  list<double>* MSE0_star;
-  list<double>* MSE0_bar;
-  list<double>* int_arg_MSE0;
+  vector<double>* MSE0;
+  vector<double>* MSE0_star;
+  vector<double>* MSE0_bar;
+  vector<double>* int_arg_MSE0;
 
   LapseRate* mostUnstable;
   LapseRate* mostU500;
@@ -2128,10 +2127,10 @@ Thermodynamics::Thermodynamics(){
 
   last_MSE0 = 0;
   aggregated_MSE0 = 0;
-  this->MSE0 = new list<double>();
-  this->MSE0_star = new list<double>();
-  this->MSE0_bar = new list<double>();
-  this->int_arg_MSE0 = new list<double>();
+  this->MSE0 = new vector<double>();
+  this->MSE0_star = new vector<double>();
+  this->MSE0_bar = new vector<double>();
+  this->int_arg_MSE0 = new vector<double>();
   
   mr1000 = 0;
   meanLayerZHeight=500.0;
@@ -2241,10 +2240,10 @@ Thermodynamics::Thermodynamics(){
   lastt=0;
   lasth=0;
   
-  this->wbt = new list<double>();
-  this->oe = new list<double>();
-  this->mixing = new list<double>();
-  this->virt=new list<double>();
+  this->wbt = new vector<double>();
+  this->oe = new vector<double>();
+  this->mixing = new vector<double>();
+  this->virt=new vector<double>();
   this->mostUnstable = new LapseRate();
   this->surfaceBased = new LapseRate();
   this->meanLayer = new LapseRate();
@@ -2543,11 +2542,11 @@ void Thermodynamics::putShowalter(int i, double p, double h, double t, double d,
 }
 void Thermodynamics::putPWATER( int i, double p, double h, double t, double d, double a, double v)
 {
-  std::list<double>::iterator it = mixing->begin();
-  std::advance(it, i);
-  pwater += 0.5*(lastp - p) * (*(it)+*(--it));
+  // layer between levels i-1 and i
+  double mix_sum = (*mixing)[i] + (*mixing)[i-1];
+  pwater += 0.5*(lastp - p) * mix_sum;
   
-  double it_eff = (*(it)+*(--it))*(ESAT(d)/ESAT(t));
+  double it_eff = mix_sum*(ESAT(d)/ESAT(t));
   pwater_eff+=0.5 *(lastp-p)*it_eff;
 
 }
@@ -2840,7 +2839,7 @@ private:
   void insertLine(double *p_, double *h_, double *t_, double *d_, double *a_, double *v_, int i, double dz);
   inline void insertSingleLine(double p, double h, double t, double d, Vector V);
   inline void prepareCache(double p, double h);
-  inline void prepareElementaryCache(double lval, double rval, double * rarr, int rindex, list<double>* vlist, void(*pointer)(int, int, Cache*), Cache* C);
+  inline void prepareElementaryCache(double lval, double rval, double * rarr, int rindex, vector<double>* vlist, void(*pointer)(int, int, Cache*), Cache* C);
   void finish();
   void secondPhase();
   public:
@@ -2852,12 +2851,12 @@ private:
     Thermodynamics *th;
     Cache* cache;
     Kinematics *ks;
-    list<double>* p;
-    list<double>* h;
-    list<double>* t;
-    list<double>* d;
-    list<double>* a;
-    list<double>* v;
+    vector<double>* p;
+    vector<double>* h;
+    vector<double>* t;
+    vector<double>* d;
+    vector<double>* a;
+    vector<double>* v;
     IndicesCollector *ic;
     Sounding(double *p_, double *h_, double *t_, double *d_, double *a_, double *v_, int length, double dz, double* meanlayer_bottom_top, Vector storm_motion);
     ~Sounding();
@@ -3451,12 +3450,12 @@ public:
 };
 
 void Sounding::alloc(){
-  this->p=new list<double>();
-  this->h=new list<double>();
-  this->t=new list<double>();
-  this->d=new list<double>();
-  this->a=new list<double>();
-  this->v=new list<double>();
+  this->p=new vector<double>();
+  this->h=new vector<double>();
+  this->t=new vector<double>();
+  this->d=new vector<double>();
+  this->a=new vector<double>();
+  this->v=new vector<double>();
   this->cache = new Cache();
   this->th = new Thermodynamics();
   th->setSoundingCache(cache);
@@ -3480,7 +3479,7 @@ void Sounding::free(){
   delete(this->ks);
   delete(this->cache);
 }
-void Sounding::prepareElementaryCache(double lval, double rval, double * rarr, int rindex, list<double>* vlist, void(*pointer)(int, int, Cache*), Cache* C){
+void Sounding::prepareElementaryCache(double lval, double rval, double * rarr, int rindex, vector<double>* vlist, void(*pointer)(int, int, Cache*), Cache* C){
   int check1;
   int index;
   check1 = checkCrossing(lval,rval,rarr[rindex]);
@@ -3502,8 +3501,8 @@ void Sounding::prepareCache(double p, double h){
   int	hlength;
   double *harray = this->cache->getArray(1,&hlength);
   
-  double lp =*(--this->p->end());
-  double lh =*(--this->h->end());
+  double lp = this->p->empty() ? 0 : this->p->back();
+  double lh = this->h->empty() ? 0 : this->h->back();
   
   double AGLlh=lh-this->cache->getH0();
   double AGLh=h-this->cache->getH0();
@@ -3610,13 +3609,13 @@ void Sounding::finish(){
 void Sounding::secondPhase(){
   this->ks->muheight = Get(this->h,this->th->mostUnstable->startIndex);
   this->ks->mumlheight = Get(this->h,this->th->meanmostUnstable->startIndex);
-  list<double>::iterator ip;
-  list<double>::iterator MSE0i = this->th->int_arg_MSE0->begin();
-  list<double>::iterator ih = this->h->begin();
-  list<double>::iterator it = this->t->begin();
-  list<double>::iterator id = this->d->begin();
-  list<double>::iterator ia = this->a->begin();
-  list<double>::iterator iv = this->v->begin();
+  vector<double>::iterator ip;
+  vector<double>::iterator MSE0i = this->th->int_arg_MSE0->begin();
+  vector<double>::iterator ih = this->h->begin();
+  vector<double>::iterator it = this->t->begin();
+  vector<double>::iterator id = this->d->begin();
+  vector<double>::iterator ia = this->a->begin();
+  vector<double>::iterator iv = this->v->begin();
   int i=0;
   for(ip = this->p->begin(); ip!=this->p->end(); ++ip){
     double p_ = *ip;
@@ -3639,8 +3638,8 @@ void Sounding::secondPhase(){
   double h0=*ih;
   this->th->downdraft->lasth=h0;
   
-  std::list<double> vals (*this->th->downdraft->values); 
-  std::list<double> virtvals (*this->th->downdraft->virtualValues); 
+  std::vector<double> vals (*this->th->downdraft->values); 
+  std::vector<double> virtvals (*this->th->downdraft->virtualValues); 
   
   this->th->downdraft->values->clear();
   this->th->downdraft->virtualValues->clear();
@@ -3664,7 +3663,7 @@ void Sounding::secondPhase(){
     ++ih;++it;++id;++ia;++iv;++i;++MSE0i;
   }
   
-  list<double>::iterator vv=vals.begin(); list<double>::iterator vvv=virtvals.begin();
+  vector<double>::iterator vv=vals.begin(); vector<double>::iterator vvv=virtvals.begin();
   while(vv!=vals.end()){
     double u = *vv;
     double w = *vvv;
@@ -3688,8 +3687,8 @@ double IndicesCollector::K_Index() {
   int i500 = cache->getPressureIndex(500);
   int i700 = cache->getPressureIndex(700);
   int i850 = cache->getPressureIndex(850);
-  list<double> *t = S->t;
-  list<double> *d = S->d;
+  vector<double> *t = S->t;
+  vector<double> *d = S->d;
   val = (Get(t,i850) - Get(t,i500) + Get(d,i850) - (Get(t,i700) - Get(d,i700)));
   return val;
 }
@@ -8034,13 +8033,13 @@ double interpol_lin(double x1,double x2, double y1,double y2, double x){
   return a*x+b;
 }
 
-void listToArray(list<double> list, double * arr, int len){
+void listToArray(const vector<double>& list, double * arr, int len){
   
-  std::list<double>::iterator iter=list.begin();
+  std::vector<double>::const_iterator iter=list.begin();
   
   for(int i =0;i<len;i++){
-    arr[i] =*iter;
     if(iter==list.end())break;
+    arr[i] =*iter;
     iter++;
   }
 }
@@ -8060,12 +8059,12 @@ int interpolate(double **pu, double **hu, double **tu, double **du, double **au,
   if(h_arr==0)h_arr=defh;
   else hlen=o;
   
-  list<double> vp=list<double>();
-  list<double> vh=list<double>();
-  list<double> vt=list<double>();
-  list<double> vd=list<double>();
-  list<double> va=list<double>();
-  list<double> vv=list<double>();
+  vector<double> vp=vector<double>();
+  vector<double> vh=vector<double>();
+  vector<double> vt=vector<double>();
+  vector<double> vd=vector<double>();
+  vector<double> va=vector<double>();
+  vector<double> vv=vector<double>();
   
   int i=0;
   int j=0;
@@ -8172,12 +8171,12 @@ int interpolate2(double **pu, double **hu, double **tu, double **du, double **au
   if(h_arr==0)h_arr=defh;
   else hlen=o;
   
-  list<double> vp=list<double>();
-  list<double> vh=list<double>();
-  list<double> vt=list<double>();
-  list<double> vd=list<double>();
-  list<double> va=list<double>();
-  list<double> vv=list<double>();
+  vector<double> vp=vector<double>();
+  vector<double> vh=vector<double>();
+  vector<double> vt=vector<double>();
+  vector<double> vd=vector<double>();
+  vector<double> va=vector<double>();
+  vector<double> vv=vector<double>();
   
   int i=0;
   int j=0;
@@ -8815,7 +8814,7 @@ double * sounding_default2(double* pressure,
      out[i] = mulen;i++;
      out[i] = mustart;i++;
      
-     for (std::list<double>::iterator it = sret->th->mostUnstable->getVirtualValues()->begin(); it != sret->th->mostUnstable->getVirtualValues()->end(); ++it){
+     for (std::vector<double>::iterator it = sret->th->mostUnstable->getVirtualValues()->begin(); it != sret->th->mostUnstable->getVirtualValues()->end(); ++it){
        double temp = 0;
        temp= *it;
        out[i]=temp;
@@ -8823,7 +8822,7 @@ double * sounding_default2(double* pressure,
      }
      out[i]=sblen;i++;
      
-     for (std::list<double>::iterator it = sret->th->surfaceBased->getVirtualValues()->begin(); it != sret->th->surfaceBased->getVirtualValues()->end(); ++it){
+     for (std::vector<double>::iterator it = sret->th->surfaceBased->getVirtualValues()->begin(); it != sret->th->surfaceBased->getVirtualValues()->end(); ++it){
        double temp = 0;
        temp= *it;
        out[i]=temp;
@@ -8833,7 +8832,7 @@ double * sounding_default2(double* pressure,
      out[i]=mllen; i++;
      out[i] = mlstart;i++;
      
-     for (std::list<double>::iterator it = sret->th->meanLayer->getVirtualValues()->begin(); it != sret->th->meanLayer->getVirtualValues()->end(); ++it){
+     for (std::vector<double>::iterator it = sret->th->meanLayer->getVirtualValues()->begin(); it != sret->th->meanLayer->getVirtualValues()->end(); ++it){
        double temp = 0;
        temp= *it;
        out[i]=temp;
@@ -8841,7 +8840,7 @@ double * sounding_default2(double* pressure,
      }
      
      out[i]=plen;i++;
-     for (std::list<double>::iterator it = sret->p->begin(); it != sret->p->end(); ++it){
+     for (std::vector<double>::iterator it = sret->p->begin(); it != sret->p->end(); ++it){
        double temp = 0;
        temp= *it;
        out[i]=temp;
@@ -8849,28 +8848,28 @@ double * sounding_default2(double* pressure,
      }
      
      out[i]=hlen;i++;
-     for (std::list<double>::iterator it = sret->h->begin(); it != sret->h->end(); ++it){
+     for (std::vector<double>::iterator it = sret->h->begin(); it != sret->h->end(); ++it){
        double temp = 0;
        temp= *it;
        out[i]=temp;
        i++;
      }
      out[i]=tlen;i++;
-     for (std::list<double>::iterator it = sret->t->begin(); it != sret->t->end(); ++it){
+     for (std::vector<double>::iterator it = sret->t->begin(); it != sret->t->end(); ++it){
        double temp = 0;
        temp= *it;
        out[i]=temp;
        i++;
      }
      out[i]=dlen;i++;
-     for (std::list<double>::iterator it = sret->d->begin(); it != sret->d->end(); ++it){
+     for (std::vector<double>::iterator it = sret->d->begin(); it != sret->d->end(); ++it){
        double temp = 0;
        temp= *it;
        out[i]=temp;
        i++;
      }
      out[i]=alen;i++;
-     for (std::list<double>::iterator it = sret->a->begin(); it != sret->a->end(); ++it){
+     for (std::vector<double>::iterator it = sret->a->begin(); it != sret->a->end(); ++it){
        double temp = 0;
        temp= *it;
        out[i]=temp;
@@ -8878,7 +8877,7 @@ double * sounding_default2(double* pressure,
      }
      out[i]=vlen;i++;
      
-     for (std::list<double>::iterator it = sret->v->begin(); it != sret->v->end(); ++it){
+     for (std::vector<double>::iterator it = sret->v->begin(); it != sret->v->end(); ++it){
        double temp = 0;
        temp= *it;
        out[i]=temp;
@@ -8887,7 +8886,7 @@ double * sounding_default2(double* pressure,
      
      out[i]=tvlen;i++;
      
-     for (std::list<double>::iterator it = sret->th->downdraft->getVirtualValues()->begin(); it != sret->th->downdraft->getVirtualValues()->end(); ++it){
+     for (std::vector<double>::iterator it = sret->th->downdraft->getVirtualValues()->begin(); it != sret->th->downdraft->getVirtualValues()->end(); ++it){
        double temp = 0;
        temp= *it;
        out[i]=temp;
@@ -8895,7 +8894,7 @@ double * sounding_default2(double* pressure,
      }
      out[i]=dnlen;i++;
      
-     for (std::list<double>::iterator it = sret->th->virt->begin(); it != sret->th->virt->end(); ++it){
+     for (std::vector<double>::iterator it = sret->th->virt->begin(); it != sret->th->virt->end(); ++it){
        double temp = 0;
        temp= *it;
        out[i]=temp;

@@ -44,6 +44,17 @@ sounding_export = function(pressure, altitude, temp, dpt, wd, ws, accuracy = 3,
                            meanlayer_bottom_top = c(0, 500),
                            storm_motion = c(999, 999)) {
   
+  # the C++ routine expects storm motion as a vector of length 3 (same conversion as in sounding_compute)
+  if (sum(storm_motion == c(999, 999)) != 2) {
+    ws2 = storm_motion[1]
+    wd2 = storm_motion[2]
+    storm_motion[2] = round(ws2 * sin(wd2 * pi/180), 2)
+    storm_motion[1] = round(ws2 * cos(wd2 * pi/180), 2)
+    storm_motion[3] = 0
+  } else {
+    storm_motion[3] = 999
+  }
+  
   parametry = sounding_default(
     pressure = pressure, altitude = altitude,
     temp = temp, dpt = dpt, wd = wd, ws = ws,
