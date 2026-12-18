@@ -20,8 +20,8 @@ downloads](http://cranlogs.r-pkg.org/badges/thunder)](https://cran.r-project.org
 rapid computation and visualisation of convective parameters commonly
 used in the operational forecasting of severe convective storms. Core
 algorithm is based on C++ code implemented into R language via `Rcpp`.
-This solution allows to compute over 200 thermodynamic and kinematic
-parameters in less than 0.02s per profile and process large datasets
+This solution allows to compute over 370 thermodynamic and kinematic
+parameters (including entraining CAPE, ECAPE) in less than 0.02s per profile and process large datasets
 such as reanalyses or operational NWP models in a reasonable amount of
 time. Package has been developed since 2017 by research meteorologists
 specializing in severe convective storms and is constantly updated with
@@ -112,109 +112,30 @@ ws = c(5, 10, 20, 30, 40, 5, 0) # wind speed [knots]
 accuracy = 2 # accuracy of computations where 3 = high (slow), 2 = medium (recommended), 1 = low (fast)
 sounding_compute(pressure, altitude, temp, dpt, wd, ws, accuracy)
 
-
-#              MU_CAPE          MU_CAPE_M10       MU_CAPE_M10_PT         MU_02km_CAPE 
-#            2269.9257             998.1443             313.0747             247.9794 
-#         MU_03km_CAPE          MU_HGL_CAPE               MU_CIN           MU_LCL_HGT 
-#             575.6293            1616.5384               0.0000             730.0000 
-#           MU_LFC_HGT            MU_EL_HGT                MU_LI            MU_LI_M10 
-#             730.0000            8300.0000             -10.1119             -10.8539 
-#              MU_WMAX           MU_EL_TEMP          MU_LCL_TEMP          MU_LFC_TEMP 
-#              67.3784             -28.8000              17.7000              17.7000 
-#              MU_MIXR          MU_CAPE_500      MU_CAPE_500_M10   MU_CAPE_500_M10_PT 
-#              14.8759            1076.0322             389.3651             137.0814 
-#           MU_CIN_500            MU_LI_500        MU_LI_500_M10              SB_CAPE 
-#               0.0000              -5.0417              -6.2346            2269.9257 
-#          SB_CAPE_M10       SB_CAPE_M10_PT         SB_02km_CAPE         SB_03km_CAPE 
-#             998.1443             313.0747             247.9794             575.6293 
-#          SB_HGL_CAPE               SB_CIN           SB_LCL_HGT           SB_LFC_HGT 
-#            1616.5384               0.0000             730.0000             730.0000 
-#            SB_EL_HGT                SB_LI            SB_LI_M10              SB_WMAX 
-#            8300.0000             -10.1119             -10.8539              67.3784 
-#           SB_EL_TEMP          SB_LCL_TEMP          SB_LFC_TEMP              SB_MIXR 
-#             -28.8000              17.7000              17.7000              14.8759 
-#              ML_CAPE          ML_CAPE_M10       ML_CAPE_M10_PT         ML_02km_CAPE 
-#            1646.0639             670.1001             225.2816             164.0798 
-#         ML_03km_CAPE          ML_HGL_CAPE               ML_CIN           ML_LCL_HGT 
-#             422.4290            1250.0221               0.0000             975.0000 
-#           ML_LFC_HGT            ML_EL_HGT                ML_LI            ML_LI_M10 
-#             975.0000            7900.0000              -7.6203              -8.5845 
-#              ML_WMAX           ML_EL_TEMP          ML_LCL_TEMP          ML_LFC_TEMP 
-#              57.3771             -26.4000              15.2500              15.2500 
-#              ML_MIXR             LR_0500m              LR_01km              LR_02km 
-#              13.0487             -10.0000             -10.0000             -10.0000 
-#              LR_03km              LR_04km              LR_06km              LR_16km 
-#              -9.0476              -7.8571              -6.6667              -6.0000 
-#              LR_26km              LR_24km              LR_36km          LR_26km_MAX 
-#              -5.0000              -5.7672              -4.2857              -5.7143 
-#         LR_500700hPa         LR_500800hPa         LR_600800hPa             FRZG_HGT 
-#              -4.2857              -5.1807              -5.8333            2500.0000 
-#     FRZG_wetbulb_HGT  HGT_max_thetae_03km  HGT_min_thetae_04km         Delta_thetae 
-#            2275.0000               0.0000            3750.0000              28.0698 
-# Delta_thetae_min04km          Thetae_01km          Thetae_02km                DCAPE 
-#              28.8346             330.5323             323.6191             598.3100 
-#   Cold_Pool_Strength           Wind_Index           PRCP_WATER   Moisture_Flux_02km 
-#              12.6322              33.9064              27.1046              30.4255 
-#              RH_01km              RH_02km              RH_14km              RH_25km 
-#               0.7291               0.7197               0.6452               0.5550 
-#              RH_36km               RH_HGL             BS_0500m              BS_01km 
-#               0.4436               0.4603               1.9172               3.8344 
-#              BS_02km              BS_03km              BS_06km              BS_08km 
-#               8.7821              12.6560              18.0055              17.4077 
-#              BS_36km              BS_26km              BS_16km              BS_18km 
-#               9.3693              13.3304              16.6478              20.2791 
-#            BS_EFF_MU            BS_EFF_SB            BS_EFF_ML        BS_SFC_to_M10 
-#              14.2232              14.2232              13.8968              15.5104 
-#        BS_1km_to_M10        BS_2km_to_M10     BS_MU_LFC_to_M10     BS_SB_LFC_to_M10 
-#              13.6499               9.8830              14.0737              14.0737 
-#     BS_ML_LFC_to_M10        BS_MW02_to_SM        BS_MW02_to_RM        BS_MW02_to_LM 
-#              13.6864               7.3040              10.1410              10.7870 
-#         BS_HGL_to_SM         BS_HGL_to_RM         BS_HGL_to_LM             MW_0500m 
-#               4.8934               7.7860               9.9885               2.3086 
-#              MW_01km              MW_02km              MW_03km              MW_06km 
-#               2.4251               3.3476               4.8003               7.8107 
-#              MW_13km          SRH_100m_RM          SRH_250m_RM          SRH_500m_RM 
-#               6.8389               4.2535              10.0537              19.7206 
-#           SRH_1km_RM           SRH_3km_RM          SRH_36km_RM          SRH_100m_LM 
-#              39.6346             152.5219             236.5901               1.5027 
-#          SRH_250m_LM          SRH_500m_LM           SRH_1km_LM           SRH_3km_LM 
-#               3.5518               6.9670              14.0023             -13.1308 
-#          SRH_36km_LM           SV_500m_RM           SV_01km_RM           SV_03km_RM 
-#             -24.3790               0.0039               0.0039               0.0048 
-#           SV_500m_LM           SV_01km_LM           SV_03km_LM        MW_SR_500m_RM 
-#               0.0010               0.0011              -0.0014              10.0863 
-#        MW_SR_01km_RM        MW_SR_03km_RM        MW_SR_500m_LM        MW_SR_01km_LM 
-#              10.1501               9.5359              13.7821              12.8585 
-#        MW_SR_03km_LM     MW_SR_VM_500m_RM     MW_SR_VM_01km_RM     MW_SR_VM_03km_RM 
-#               8.4579              10.1078              10.2253              10.5358 
-#     MW_SR_VM_500m_LM     MW_SR_VM_01km_LM     MW_SR_VM_03km_LM       SV_FRA_500m_RM 
-#              13.7647              12.8371               8.8342               0.9982 
-#       SV_FRA_01km_RM       SV_FRA_03km_RM       SV_FRA_500m_LM       SV_FRA_01km_LM 
-#               0.9871               0.9560               0.2592               0.2800 
-#       SV_FRA_03km_LM         Bunkers_RM_A         Bunkers_RM_M         Bunkers_LM_A 
-#              -0.2862             209.4046               7.7933             122.0585 
-#         Bunkers_LM_M         Bunkers_MW_A         Bunkers_MW_M   Corfidi_downwind_A 
-#              13.1825             151.9494               7.8107             218.6955 
-#   Corfidi_downwind_M     Corfidi_upwind_A     Corfidi_upwind_M              K_Index 
-#              14.6982             231.3283               9.1794              24.3548 
-#      Showalter_Index    TotalTotals_Index          SWEAT_Index              STP_fix 
-#               3.7501              44.3548             106.4168               0.3600 
-#              STP_new           STP_fix_LM           STP_new_LM              SCP_fix 
-#               0.2005               0.1272               0.0708               6.2338 
-#              SCP_new           SCP_fix_LM           SCP_new_LM                 SHIP 
-#               4.9243              -0.5367              -0.4239               0.6287 
-#                  HSI                  DCP         MU_WMAXSHEAR         SB_WMAXSHEAR 
-#               1.7159               1.1507            1213.1848            1213.1848 
-#         ML_WMAXSHEAR     MU_EFF_WMAXSHEAR     SB_EFF_WMAXSHEAR     ML_EFF_WMAXSHEAR 
-#            1033.1051             958.3359             958.3359             797.3548 
-#             EHI_500m             EHI_01km             EHI_03km          EHI_500m_LM 
-#               0.2798               0.5623               2.1638               0.0988 
-#          EHI_01km_LM          EHI_03km_LM              SHERBS3               SHERBE 
-#               0.1987              -0.1863               0.6482               0.7015 
-#           SHERBS3_v2            SHERBE_v2                  DEI              DEI_eff 
-#               0.8642               0.9353               1.5198               1.1885 
-#                  TIP 
-#               2.4356 
+# First 33 of 372 parameters (see ?sounding_compute for the full list):
+#               SB_CAPE           SB_CAPE_3km           SB_CAPE_HGL
+#             2269.9257              575.6293              998.1443
+#               SB_buoy           SB_buoy_HGL           SB_buoy_3km
+#                0.3975                0.3975                0.3541
+#                 SB_LI             SB_LI_M25         SB_LI_LCL_2km
+#              -10.1119               -3.9634              -10.6652
+#                SB_CIN            SB_CIN_4km            SB_LCL_hgt
+#                0.0000                0.0000              730.0000
+#            SB_LFC_hgt             SB_EL_hgt            SB_LCL_tmp
+#              730.0000             8300.0000               17.7000
+#            SB_LFC_tmp             SB_EL_tmp         SB_cold_cloud
+#               17.7000              -28.8000             3450.0000
+#         SB_warm_cloud        SB_equal_layer               SB_MIXR
+#             4120.0000             3450.0000               14.8759
+#          SB_WMAXSHEAR             SB_E_CAPE         SB_E_CAPE_3km
+#             1213.1848             1388.2616              352.0485
+#         SB_E_CAPE_HGL             SB_E_buoy         SB_E_buoy_HGL
+#              610.4541                0.2431                0.2431
+#         SB_E_buoy_3km               SB_E_LI        SB_E_WMAXSHEAR
+#                0.2165               -6.1843              749.4585
+#    SB_E_WMAXSHEAR_HGL    SB_E_WMAXSHEAR_3km               ML_CAPE
+#              496.9795              377.4098             1646.0639
+# ...
 ```
 
 #### Hodograph example:
@@ -262,15 +183,15 @@ profile = robjects.r['get_sounding'](wmo_id = 72562, yy = 1999, mm = 7, dd = 3,h
 parameters = robjects.r['sounding_compute'](profile['pressure'], profile['altitude'], profile['temp'], profile['dpt'], profile['wd'], profile['ws'], accuracy = 2)
 
 
-# customize output and print all computed variables, e.g. most-unstable CAPE (first element) equals 9413 J/kg
+# customize output and print all computed variables, e.g. surface-based CAPE (first element) equals 1667 J/kg
 
 print(list(map('{:.2f}'.format, parameters)))
-['9413.29', '233.35', '1713.74', '0.00', '775.00', '775.00',
-'15500.00', '-16.55', '137.21', '-66.63', '23.98', '23.98',
-'23.36', '9413.29', '233.35', '1713.74', '0.00', '775.00',
-'775.00', '15500.00', '-16.55', '137.21', '-66.63', '23.98', 
-'23.98', '23.36', '7805.13', '115.22', '1515.81', '-4.35', 
-'950.00', '950.00', '15000.00', ...]
+['1666.51', '4.57', '850.64', '0.24', '0.24', '0.04',
+'-5.57', '-6.07', '-6.08', '-144.43', '-144.43', '1400.00',
+'2675.00', '11700.00', '13.91', '4.66', '-63.90', '7250.00',
+'1775.00', '1775.00', '9.72', '1905.67', '1681.17', '4.61',
+'858.12', '0.25', '0.25', '0.04', '-5.62', '1888.08',
+'1348.93', '98.86', '1653.57', ...]
 ```
 
 #### Accuracy tables for `sounding_compute()`
@@ -315,6 +236,13 @@ AGL)
     for a maximum of 16-18 km AGL or lower.
 -   Values of parameters will be different for different accuracy
     settings.
+-   Since version 2.0.0 the output of `sounding_compute()` has been
+    reorganised and most parameters were renamed (e.g. `MU_LCL_HGT` →
+    `MU_LCL_hgt`, `SRH_1km_RM` → `SRH_01km_RM`, `BS_EFF_MU` → `BS_eff_MU`).
+    Scripts that select parameters by name or by position need to be
+    updated - see `?sounding_compute` for the full list.
+-   `get_sounding()` uses the University of Wyoming sounding service,
+    which may return levels with missing wind data (`NA`).
 
 ### Developers
 

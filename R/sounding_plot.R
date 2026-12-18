@@ -730,7 +730,7 @@ sounding_plot = function(pressure, altitude, temp, dpt, wd, ws,
   ###
   
   text(0.78, 6.3, "Moisture flux [g/s/m2]:", cex = FONTSIZE, adj = c(1, 0))
-  text(0.79, 6.5, paste0(round(parametry[which(names(parametry[1:LP]) == "Moisture_Flux_02km")], digits = 0), ""), cex = FONTSIZE, adj = c(0, 0))
+  text(0.79, 6.5, paste0(round(parametry[which(names(parametry[1:LP]) == "Moisture_Flux_SR")], digits = 0), ""), cex = FONTSIZE, adj = c(0, 0))
   
   text(0.78, 2.9, "4 km DCAPE [J/kg]:", cex = FONTSIZE, adj = c(1, 0))
   text(0.79, 2.9, paste0(round(parametry[which(names(parametry[1:LP]) == "DCAPE")], digits = 0), ""), cex = FONTSIZE, adj = c(0, 0))
@@ -753,7 +753,8 @@ sounding_plot = function(pressure, altitude, temp, dpt, wd, ws,
   
   ###
   par(fig = c(0.54, 0.99, 0, 0.06), new = TRUE, mar = c(0, 0, 0, 0), oma = c(0, 0, 0, 0))
-  mtext(expression(paste(bold("thundeR"), " - rawinsonde processing tool for R v1.1.1 (2023)")),
+  mtext(bquote(paste(bold("thundeR"), .(paste0(" - rawinsonde processing tool for R v",
+                                               utils::packageVersion("thunder"), " (2027)")))),
         line = -1.2, cex = 0.7
   )
   # mtext("www.rawinsonde.com",line = -1.8, cex=0.7)
