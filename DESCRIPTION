@@ -47,7 +47,7 @@ Depends:
 Suggests:
     knitr,
     rmarkdown,
-    testthat (>= 2.0.0)
+    testthat (>= 3.0.0)
 LinkingTo: Rcpp
 RoxygenNote: 7.2.3
 Encoding: UTF-8

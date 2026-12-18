@@ -1,3 +1,4 @@
+
 # thundeR 2.0.0
 
 * **Breaking change:** the output of `sounding_compute()` has been reorganised. It now returns 372 parameters (previously 197), grouped by parcel, and most of the existing parameters were renamed (e.g. `MU_LCL_HGT` → `MU_LCL_hgt`, `MU_03km_CAPE` → `MU_CAPE_3km`, `SRH_1km_RM` → `SRH_01km_RM`, `BS_EFF_MU` → `BS_eff_MU`, `STP_fix` → `STP_fix_RM`). Code that selects parameters by name or by position needs to be updated
@@ -12,6 +13,15 @@
 * `get_sounding()` uses the new University of Wyoming sounding service (`https://weather.uwyo.edu/wsgi/sounding`), as the previous endpoints stopped working. The service may return levels without wind data, which were not present before
 * `sounding_export()` no longer triggers `subscript out of bounds` warnings and handles the `storm_motion` argument in the same way as `sounding_compute()`
 * Fixed reads from empty containers in the C++ module
+
+# thundeR 1.1.3
+
+* Adding new tests for thermodynamic indices failing with metPy 1.5, but working smoothly with thundeR and sharppy
+
+# thundeR 1.1.2
+
+* Allowing to keep NA values in `get_sounding()` which might be not harmful if missing data occur on higher altitudes for dew point temperatures
+
 
 # thundeR 1.1.1
 
