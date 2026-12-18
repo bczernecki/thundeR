@@ -71,6 +71,7 @@ get_sounding = function(wmo_id, yy, mm, dd, hh, metadata = FALSE) {
     sounding_data[[1]]$dpt[is.na(sounding_data[[1]]$dpt) & !is.na(sounding_data[[1]]$temp)] = -273
     sounding_data[[1]] = na.omit(sounding_data[[1]])
     
+
     if (!metadata) {
       sounding_data = sounding_data[[1]]    
     }

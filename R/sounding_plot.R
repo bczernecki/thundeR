@@ -17,6 +17,7 @@
 #' @param meanlayer_bottom_top (optional) vector of length 2 for bottom and top heights used for computing parcel starting parameters; default: 0, 500
 #' @param storm_motion (optional) for moving storms only - one can define vector of length two with
 #' wind speed [m/s] and wind directions [degrees] that will be used to compute adjusted SRH parameters
+#' @param ECAPE (optional) draws entrainment CAPE (ECAPE) parcel and related parameters 
 #' @param ... extra graphical arguments to be added
 #' @export
 #' @import aiRthermo
@@ -41,7 +42,8 @@ sounding_plot = function(pressure, altitude, temp, dpt, wd, ws,
                          SRH_polygon = "03km_RM",
                          DCAPE = FALSE, 
                          meanlayer_bottom_top = c(0, 500),
-                         storm_motion = c(999, 999), ...) {
+                         storm_motion = c(999, 999), 
+                         ECAPE  = FALSE, ...) {
   
   if (sum(meanlayer_bottom_top == c(0, 500)) != 2) { 
     parcel = "ML"
@@ -79,9 +81,9 @@ sounding_plot = function(pressure, altitude, temp, dpt, wd, ws,
   t_col = function(color, percent, name = NULL) {
     rgb.val = col2rgb(color)
     t.col = rgb(rgb.val[1], rgb.val[2], rgb.val[3],
-                 maxColorValue = 255,
-                 alpha = (100 - percent) * 255 / 100,
-                 names = name
+                maxColorValue = 255,
+                alpha = (100 - percent) * 255 / 100,
+                names = name
     )
     invisible(t.col)
   }
@@ -96,6 +98,7 @@ sounding_plot = function(pressure, altitude, temp, dpt, wd, ws,
                             ws,
                             meanlayer_bottom_top = meanlayer_bottom_top,
                             storm_motion = storm_motion)
+  
   RH = aiRthermo::dewpointdepression2rh(output$pressure * 100, output$temp + 273.15,
                                         output$temp - output$dpt, consts = export_constants())
   SH = aiRthermo::rh2shum(output$pressure * 100, output$temp + 273.15, RH, consts = export_constants())
@@ -105,6 +108,7 @@ sounding_plot = function(pressure, altitude, temp, dpt, wd, ws,
   THETAE = aiRthermo::equivalentPotentialTemperature(output$pressure * 100,
                                                      output$temp + 273.15,
                                                      W, TLCL, consts = export_constants())
+  
   ####
   
   skewt_plot(close_par = FALSE)
@@ -115,16 +119,51 @@ sounding_plot = function(pressure, altitude, temp, dpt, wd, ws,
   text(20, 28, "Hail Growth\nLayer (HGL)", col = "#8470FF90", cex = 0.65, srt = 56)
   
   ####
+  
   parametry = sounding_compute(pressure, altitude, temp, dpt, wd, ws, accuracy = 3,
                                meanlayer_bottom_top = meanlayer_bottom_top,
                                storm_motion = storm_motion)
+  
   LP = max(which(!is.na(names(parametry))))
+  
+  output$MU_ECAPE <- ECAPE_parcel(output$pressure*100, 
+                                   output$altitude-output$altitude[1], 
+                                   output$temp+273.15, 
+                                   SH,  
+                                   ifelse(is.nan(as.numeric(parametry[which(names(parametry)=="MU_LFC_hgt")])),0,as.numeric(parametry[which(names(parametry)=="MU_LFC_hgt")])),
+                                   ifelse(is.nan(as.numeric(parametry[which(names(parametry)=="MU_EL_hgt")])),0,as.numeric(parametry[which(names(parametry)=="MU_EL_hgt")])),
+                                   parametry[which(names(parametry)=="MU_CAPE")],
+                                   parametry[which(names(parametry)=="SRW_eff_CBV")],
+                                   output$tempV+273.15,
+                                   output$MU+273.15)
+
+  output$SB_ECAPE <- ECAPE_parcel(output$pressure*100, 
+                                   output$altitude-output$altitude[1], 
+                                   output$temp+273.15, 
+                                   SH,  
+                                   ifelse(is.nan(as.numeric(parametry[which(names(parametry)=="SB_LFC_hgt")])),0,as.numeric(parametry[which(names(parametry)=="SB_LFC_hgt")])),
+                                   ifelse(is.nan(as.numeric(parametry[which(names(parametry)=="SB_EL_hgt")])),0,as.numeric(parametry[which(names(parametry)=="SB_EL_hgt")])),
+                                   parametry[which(names(parametry)=="SB_CAPE")],
+                                   parametry[which(names(parametry)=="SRW_0500m_CBV")],
+                                   output$tempV+273.15,
+                                   output$SB+273.15)
+  
+  output$ML_ECAPE <- ECAPE_parcel(output$pressure*100, 
+                                   output$altitude-output2$altitude[1], 
+                                   output$temp+273.15, 
+                                   SH,  
+                                   ifelse(is.nan(as.numeric(parametry[which(names(parametry)=="ML_LFC_hgt")])),0,as.numeric(parametry[which(names(parametry)=="ML_LFC_hgt")])),
+                                   ifelse(is.nan(as.numeric(parametry[which(names(parametry)=="ML_EL_hgt")])),0,as.numeric(parametry[which(names(parametry)=="ML_EL_hgt")])),
+                                   parametry[which(names(parametry)=="ML_CAPE")],
+                                   parametry[which(names(parametry)=="SRW_0500m_CBV")],
+                                   output$tempV+273.15,
+                                   output$ML+273.15)
   
   ###
   
   rect(8.25, 41, 26.1, 44, col = rgb(255, 255, 255, maxColorValue = 255, alpha = 200), lwd = 0.2)
-  text(9, 43.35, substitute(paste(bold('Parcel:'))), col = "black", cex = 0.55, adj = c(0, 1))
-  text(9, 42.25, substitute(paste(bold('Storm-motion:'))), col = "black", cex = 0.55, adj = c(0, 1))
+  text(9, 43.3, substitute(paste(bold('Parcel:'))), col = "black", cex = 0.55, adj = c(0, 1))
+  text(9, 42.3, substitute(paste(bold('Storm-motion:'))), col = "black", cex = 0.55, adj = c(0, 1))
   
   if (parcel == "ML") {
     if (sum(meanlayer_bottom_top == c(0, 500)) == 2) {
@@ -157,21 +196,51 @@ sounding_plot = function(pressure, altitude, temp, dpt, wd, ws,
   
   
   if (sum(storm_motion == c(999, 999)) == 2) {
-    text(16.85, 42.25, "Bunkers ID", col = "black", cex = 0.55, adj = c(0, 1))
+    text(16.85, 42.35, "Bunkers ID", col = "black", cex = 0.55, adj = c(0, 1))
   } else {
-    text(16.85, 42.25, "user-defined", col = "black", cex = 0.55, adj = c(0, 1))
+    text(16.85, 42.35, "user-defined", col = "black", cex = 0.55, adj = c(0, 1))
   }
   
   ###
   
-  if (parcel != "none") {
+  if(ECAPE == TRUE){
+  rect(12.25, 40.75, 26.1, 29.5, col = rgb(255, 255, 255, maxColorValue = 255, alpha = 200), lwd = 0.2)
+  text(13, 40.15, substitute(paste(bold('Entraining CAPE'))), col = "black", cex = 0.55, adj = c(0, 1))
+  text(13, 39, "SB ECAPE:", col = "black", cex = 0.55, adj = c(0, 1))
+  text(13, 38, "Radius:", col = "black", cex = 0.55, adj = c(0, 1))
+  text(13, 37, "Etilde:", col = "black", cex = 0.55, adj = c(0, 1))
+  text(13, 35.75, "MU ECAPE:", col = "black", cex = 0.55, adj = c(0, 1))
+  text(13, 34.75, "Radius:", col = "black", cex = 0.55, adj = c(0, 1))
+  text(13, 33.75, "Etilde:", col = "black", cex = 0.55, adj = c(0, 1))
+  text(13, 32.5, "ML ECAPE:", col = "black", cex = 0.55, adj = c(0, 1))
+  text(13, 31.5, "Radius:", col = "black", cex = 0.55, adj = c(0, 1))
+  text(13, 30.5, "Etilde:", col = "black", cex = 0.55, adj = c(0, 1))
+
+  #text(19.5, 40.19, ECAPE_inflow, col = "black", cex = 0.55, adj = c(0, 1))
+
+  text(19.5, 39, paste0(round(parametry[which(names(parametry[1:LP]) == "SB_E_CAPE")], digits = 0)," J/kg"), cex = 0.55, adj = c(0, 1))
+  text(19.5, 38, paste0(round(parametry[which(names(parametry[1:LP]) == "SB_E_radius")], digits = 0)," m"), cex = 0.55, adj = c(0, 1))
+  text(19.5, 37, paste0(round(parametry[which(names(parametry[1:LP]) == "SB_E_tilde")]*100, digits = 0)," %"), cex = 0.55, adj = c(0, 1))
   
+  text(19.5, 35.75, paste0(round(parametry[which(names(parametry[1:LP]) == "MU_E_CAPE")], digits = 0)," J/kg"), cex = 0.55, adj = c(0, 1))
+  text(19.5, 34.75, paste0(round(parametry[which(names(parametry[1:LP]) == "MU_E_radius")], digits = 0)," m"), cex = 0.55, adj = c(0, 1))
+  text(19.5, 33.75, paste0(round(parametry[which(names(parametry[1:LP]) == "MU_E_tilde")]*100, digits = 0)," %"), cex = 0.55, adj = c(0, 1))
+  
+  text(19.5, 32.5, paste0(round(parametry[which(names(parametry[1:LP]) == "ML_E_CAPE")], digits = 0)," J/kg"), cex = 0.55, adj = c(0, 1))
+  text(19.5, 31.5, paste0(round(parametry[which(names(parametry[1:LP]) == "ML_E_radius")], digits = 0)," m"), cex = 0.55, adj = c(0, 1))
+  text(19.5, 30.5, paste0(round(parametry[which(names(parametry[1:LP]) == "ML_E_tilde")]*100, digits = 0)," %"), cex = 0.55, adj = c(0, 1))
+  }
+  
+  if (parcel != "none") {
+    
     if (parcel == "ML") {
-      vsb_lcl = parametry[which(names(parametry[1:LP]) == "ML_LCL_HGT")] + output$altitude[1]
-      vsb_lfc = parametry[which(names(parametry[1:LP]) == "ML_LFC_HGT")] + output$altitude[1]
+      vsb_lcl = parametry[which(names(parametry[1:LP]) == "ML_LCL_hgt")] + output$altitude[1]
+      vsb_lfc = parametry[which(names(parametry[1:LP]) == "ML_LFC_hgt")] + output$altitude[1]
       vsb_muhgt = meanlayer_bottom_top[1] + output$altitude[1]
-      vsb_el = parametry[which(names(parametry[1:LP]) == "ML_EL_HGT")] + output$altitude[1]
-      vsb_eff = (parametry[which(names(parametry[1:LP]) == "ML_EL_HGT")]/2) + output$altitude[1]
+      vsb_el = parametry[which(names(parametry[1:LP]) == "ML_EL_hgt")] + output$altitude[1]
+      vsb_el = ifelse(is.nan(as.numeric(vsb_el)), 0 + output$altitude[1], vsb_el)
+      vsb_lfc = ifelse(is.nan(as.numeric(vsb_lfc)), 0 + output$altitude[1], vsb_lfc)
+      vsb_eff = (parametry[which(names(parametry[1:LP]) == "ML_EL_hgt")]/2) + output$altitude[1]
       ind_lcl = which.min(abs(output$altitude - vsb_lcl))
       ind_lfc = which.min(abs(output$altitude - vsb_lfc))
       ind_muhgt = which.min(abs(output$altitude - vsb_muhgt))
@@ -202,9 +271,9 @@ sounding_plot = function(pressure, altitude, temp, dpt, wd, ws,
       end_pol = cumsum(inte$lengths)
       if (length(end_pol) == 1) {
         start_pol = 1
-        } else {
+      } else {
         start_pol = c(1, cumsum(inte$lengths) + 1)[-length(end_pol) - 1]
-        }
+      }
       
       if (buoyancy_polygon == TRUE  & ind_lfc != ind_el) {
         for (i in 1:length(end_pol)) {
@@ -220,14 +289,19 @@ sounding_plot = function(pressure, altitude, temp, dpt, wd, ws,
           }
         }
       }
+      if(ECAPE == TRUE){
+        skewt_lines(output$ML_ECAPE,output$pressure, col = "magenta", lty = 1, lwd = 1.25, ptop = 100)
+      }
     }
     
     if (parcel == "MU") {
-      vsb_lcl = parametry[which(names(parametry[1:LP]) == "MU_LCL_HGT")] + output$altitude[1]
-      vsb_lfc = parametry[which(names(parametry[1:LP]) == "MU_LFC_HGT")] + output$altitude[1]
-      vsb_muhgt = parametry[which(names(parametry[1:LP]) == "HGT_max_thetae_03km")] + output$altitude[1]
-      vsb_el = parametry[which(names(parametry[1:LP]) == "MU_EL_HGT")] + output$altitude[1]
-      vsb_eff = ((parametry[which(names(parametry[1:LP]) == "MU_EL_HGT")] - parametry[which(names(parametry[1:LP]) == "HGT_max_thetae_03km")])/2) + output$altitude[1]
+      vsb_lcl = parametry[which(names(parametry[1:LP]) == "MU_LCL_hgt")] + output$altitude[1]
+      vsb_lfc = parametry[which(names(parametry[1:LP]) == "MU_LFC_hgt")] + output$altitude[1]
+      vsb_muhgt = parametry[which(names(parametry[1:LP]) == "HGT_MU")] + output$altitude[1]
+      vsb_el = parametry[which(names(parametry[1:LP]) == "MU_EL_hgt")] + output$altitude[1]
+      vsb_el = ifelse(is.nan(as.numeric(vsb_el)), 0 + output$altitude[1], vsb_el)
+      vsb_lfc = ifelse(is.nan(as.numeric(vsb_lfc)), 0 + output$altitude[1], vsb_lfc)
+      vsb_eff = ((parametry[which(names(parametry[1:LP]) == "MU_EL_hgt")] - parametry[which(names(parametry[1:LP]) == "HGT_MU")])/2) + output$altitude[1]
       ind_lcl = which.min(abs(output$altitude - vsb_lcl))
       ind_lfc = which.min(abs(output$altitude - vsb_lfc))
       ind_muhgt = which.min(abs(output$altitude - vsb_muhgt)) 
@@ -258,9 +332,9 @@ sounding_plot = function(pressure, altitude, temp, dpt, wd, ws,
       end_pol = cumsum(inte$lengths)
       if (length(end_pol) == 1) {
         start_pol = 1
-        } else {
+      } else {
         start_pol = c(1, cumsum(inte$lengths) + 1)[-length(end_pol) - 1]
-        }
+      }
       
       if (buoyancy_polygon == TRUE & ind_lfc != ind_el) {
         for (i in 1:length(end_pol)) {
@@ -278,13 +352,18 @@ sounding_plot = function(pressure, altitude, temp, dpt, wd, ws,
           }
         }
       }
+      if(ECAPE == TRUE){
+        skewt_lines(output$MU_ECAPE,output$pressure, col = "magenta", lty = 1, lwd = 1.25, ptop = 100)
+      }
     }
     
     if (parcel == "SB") {
-      vsb_lcl = parametry[which(names(parametry[1:LP]) == "SB_LCL_HGT")] + output$altitude[1]
-      vsb_lfc = parametry[which(names(parametry[1:LP]) == "SB_LFC_HGT")] + output$altitude[1]
-      vsb_el = parametry[which(names(parametry[1:LP]) == "SB_EL_HGT")] + output$altitude[1]
-      vsb_eff = (parametry[which(names(parametry[1:LP]) == "SB_EL_HGT")]/2) + output$altitude[1]
+      vsb_lcl = parametry[which(names(parametry[1:LP]) == "SB_LCL_hgt")] + output$altitude[1]
+      vsb_lfc = parametry[which(names(parametry[1:LP]) == "SB_LFC_hgt")] + output$altitude[1]
+      vsb_el = parametry[which(names(parametry[1:LP]) == "SB_EL_hgt")] + output$altitude[1]
+      vsb_el = ifelse(is.nan(as.numeric(vsb_el)), 0 + output$altitude[1], vsb_el)
+      vsb_lfc = ifelse(is.nan(as.numeric(vsb_lfc)), 0 + output$altitude[1], vsb_lfc)
+      vsb_eff = (parametry[which(names(parametry[1:LP]) == "SB_EL_hgt")]/2) + output$altitude[1]
       ind_lcl = which.min(abs(output$altitude - vsb_lcl))
       ind_lfc = which.min(abs(output$altitude - vsb_lfc))
       ind_el = which.min(abs(output$altitude - vsb_el))
@@ -312,9 +391,9 @@ sounding_plot = function(pressure, altitude, temp, dpt, wd, ws,
       end_pol = cumsum(inte$lengths)
       if (length(end_pol) == 1) {
         start_pol = 1
-        } else {
+      } else {
         start_pol = c(1, cumsum(inte$lengths) + 1)[-length(end_pol) - 1]
-        }
+      }
       
       if (buoyancy_polygon == TRUE  & ind_lfc != ind_el) {
         for (i in 1:length(end_pol)) {
@@ -333,13 +412,16 @@ sounding_plot = function(pressure, altitude, temp, dpt, wd, ws,
           }
         }
       }
+      if(ECAPE == TRUE){
+        skewt_lines(output$SB_ECAPE,output$pressure, col = "magenta", lty = 1, lwd = 1.25, ptop = 100)
+      }
     }
     
     ###
     if (parcel == "SB") {
       if (parametry[which(names(parametry[1:LP]) == "SB_CAPE")] > 0) {
         # text(x_eff, y_eff, paste0("---- Effective"), pos = 4, cex = 0.62, col = "black")
-        if (output$pressure[which(output$altitude - output$altitude[1] == (parametry[which(names(parametry[1:LP]) == "SB_EL_HGT")]))] > 100 & which(names(parametry[1:LP]) == "SB_EL_HGT") != 0) {
+        if (!is.nan(as.numeric(parametry[which(names(parametry[1:LP]) == "SB_EL_hgt")]))) {
           text(x_el, y_el, paste0("---- SB EL"), pos = 4, cex = 0.62, col = "black")
         }
         text(x_lcl, y_lcl, paste0("---- SB LCL"), pos = 4, cex = 0.62, col = "black")
@@ -349,7 +431,7 @@ sounding_plot = function(pressure, altitude, temp, dpt, wd, ws,
     if (parcel == "MU") {
       if (parametry[which(names(parametry[1:LP]) == "MU_CAPE")] > 0) {
         # text(x_eff, y_eff, paste0("---- Effective"), pos = 4, cex = 0.62, col = "black")
-        if (output$pressure[which(output$altitude - output$altitude[1] == (parametry[which(names(parametry[1:LP]) == "MU_EL_HGT")]))] > 100 & which(names(parametry[1:LP]) == "MU_EL_HGT") != 0) {
+        if (!is.nan(as.numeric(parametry[which(names(parametry[1:LP]) == "MU_EL_hgt")]))) {
           text(x_el, y_el, paste0("---- MU EL"), pos = 4, cex = 0.62, col = "black")
         }
         text(x_lcl, y_lcl, paste0("---- MU LCL"), pos = 4, cex = 0.62, col = "black")
@@ -360,7 +442,7 @@ sounding_plot = function(pressure, altitude, temp, dpt, wd, ws,
       if (meanlayer_bottom_top[1] == 0) {
         if (parametry[which(names(parametry[1:LP]) == "ML_CAPE")] > 0) {
           # text(x_eff, y_eff, paste0("---- Effective"), pos = 4, cex = 0.62, col = "black")
-          if (output$pressure[which(output$altitude - output$altitude[1] == (parametry[which(names(parametry[1:LP]) == "ML_EL_HGT")]))] > 100 & which(names(parametry[1:LP]) == "ML_EL_HGT") != 0) {
+          if (!is.nan(as.numeric(parametry[which(names(parametry[1:LP]) == "ML_EL_hgt")]))) {
             text(x_el, y_el, paste0("---- ML EL"), pos = 4, cex = 0.62, col = "black")
           }
           text(x_lcl, y_lcl, paste0("---- ML LCL"), pos = 4, cex = 0.62, col = "black")
@@ -368,7 +450,7 @@ sounding_plot = function(pressure, altitude, temp, dpt, wd, ws,
       } else {
         if (parametry[which(names(parametry[1:LP]) == "ML_CAPE")] > 0) {
           # text(x_eff, y_eff, paste0("---- Effective"), pos = 4, cex = 0.62, col = "black")
-          if (output$pressure[which(output$altitude - output$altitude[1] == (parametry[which(names(parametry[1:LP]) == "ML_EL_HGT")]))] > 100 & which(names(parametry[1:LP]) == "ML_EL_HGT") != 0) {
+          if (!is.nan(as.numeric(parametry[which(names(parametry[1:LP]) == "ML_EL_hgt")]))) {
             text(x_el, y_el, paste0("---- ML EL"), pos = 4, cex = 0.62, col = "black")
           }
           text(x_lcl, y_lcl, paste0("---- ML LCL"), pos = 4, cex = 0.62, col = "black")
@@ -389,9 +471,9 @@ sounding_plot = function(pressure, altitude, temp, dpt, wd, ws,
     end_pol = cumsum(inte$lengths)
     if (length(end_pol) == 1) {
       start_pol = 1
-      } else {
+    } else {
       start_pol = c(1, cumsum(inte$lengths) + 1)[-length(end_pol) - 1]
-      }
+    }
     for (i in 1:length(end_pol)) {
       if (inte$values[i] == 1) {
         polygon(c(skewtx(output$tempV[1:ind_top], v)[start_pol[i]:end_pol[i]],
@@ -475,7 +557,7 @@ sounding_plot = function(pressure, altitude, temp, dpt, wd, ws,
   text(-0.016, 37.9, "SB", cex = FONTSIZE, adj = c(0, 0))
   text(-0.021, 34.7, "MU", cex = FONTSIZE, adj = c(0, 0))
   text(-0.016, 31.5, "ML", cex = FONTSIZE, adj = c(0, 0))
-
+  
   text(0.04, 37.9, sprintf("%.1f", round(parametry[which(names(parametry[1:LP]) == "SB_MIXR")], digits = 1)), cex = FONTSIZE, adj = c(0, 0))
   text(0.04, 34.7, sprintf("%.1f", round(parametry[which(names(parametry[1:LP]) == "MU_MIXR")], digits = 1)), cex = FONTSIZE, adj = c(0, 0))
   text(0.04, 31.5, sprintf("%.1f", round(parametry[which(names(parametry[1:LP]) == "ML_MIXR")], digits = 1)), cex = FONTSIZE, adj = c(0, 0))
@@ -484,13 +566,13 @@ sounding_plot = function(pressure, altitude, temp, dpt, wd, ws,
   text(0.125, 34.7, round(parametry[which(names(parametry[1:LP]) == "MU_CAPE")], digits = 0), cex = FONTSIZE, adj = c(0, 0))
   text(0.125, 31.5, round(parametry[which(names(parametry[1:LP]) == "ML_CAPE")], digits = 0), cex = FONTSIZE, adj = c(0, 0))
   
-  text(0.21, 37.9, round(parametry[which(names(parametry[1:LP]) == "SB_03km_CAPE")], digits = 0), cex = FONTSIZE, adj = c(0, 0))
-  text(0.21, 34.7, round(parametry[which(names(parametry[1:LP]) == "MU_03km_CAPE")], digits = 0), cex = FONTSIZE, adj = c(0, 0))
-  text(0.21, 31.5, round(parametry[which(names(parametry[1:LP]) == "ML_03km_CAPE")], digits = 0), cex = FONTSIZE, adj = c(0, 0))
+  text(0.21, 37.9, round(parametry[which(names(parametry[1:LP]) == "SB_CAPE_3km")], digits = 0), cex = FONTSIZE, adj = c(0, 0))
+  text(0.21, 34.7, round(parametry[which(names(parametry[1:LP]) == "MU_CAPE_3km")], digits = 0), cex = FONTSIZE, adj = c(0, 0))
+  text(0.21, 31.5, round(parametry[which(names(parametry[1:LP]) == "ML_CAPE_3km")], digits = 0), cex = FONTSIZE, adj = c(0, 0))
   
-  text(0.325, 37.9, round(parametry[which(names(parametry[1:LP]) == "SB_HGL_CAPE")], digits = 0), cex = FONTSIZE, adj = c(0, 0))
-  text(0.325, 34.7, round(parametry[which(names(parametry[1:LP]) == "MU_HGL_CAPE")], digits = 0), cex = FONTSIZE, adj = c(0, 0))
-  text(0.325, 31.5, round(parametry[which(names(parametry[1:LP]) == "ML_HGL_CAPE")], digits = 0), cex = FONTSIZE, adj = c(0, 0))
+  text(0.325, 37.9, round(parametry[which(names(parametry[1:LP]) == "SB_CAPE_HGL")], digits = 0), cex = FONTSIZE, adj = c(0, 0))
+  text(0.325, 34.7, round(parametry[which(names(parametry[1:LP]) == "MU_CAPE_HGL")], digits = 0), cex = FONTSIZE, adj = c(0, 0))
+  text(0.325, 31.5, round(parametry[which(names(parametry[1:LP]) == "ML_CAPE_HGL")], digits = 0), cex = FONTSIZE, adj = c(0, 0))
   
   text(0.46, 37.9, round(parametry[which(names(parametry[1:LP]) == "SB_CIN")], digits = 0), cex = FONTSIZE, adj = c(0, 0))
   text(0.46, 34.7, round(parametry[which(names(parametry[1:LP]) == "MU_CIN")], digits = 0), cex = FONTSIZE, adj = c(0, 0))
@@ -500,25 +582,25 @@ sounding_plot = function(pressure, altitude, temp, dpt, wd, ws,
   text(0.54, 34.7, round(parametry[which(names(parametry[1:LP]) == "MU_LI")], digits = 0), cex = FONTSIZE, adj = c(0, 0))
   text(0.54, 31.5, round(parametry[which(names(parametry[1:LP]) == "ML_LI")], digits = 0), cex = FONTSIZE, adj = c(0, 0))
   
-  text(0.60, 37.9, round(parametry[which(names(parametry[1:LP]) == "SB_LCL_HGT")], digits = 0), cex = FONTSIZE, adj = c(0, 0))
-  text(0.60, 34.7, round(parametry[which(names(parametry[1:LP]) == "MU_LCL_HGT")], digits = 0), cex = FONTSIZE, adj = c(0, 0))
-  text(0.60, 31.5, round(parametry[which(names(parametry[1:LP]) == "ML_LCL_HGT")], digits = 0), cex = FONTSIZE, adj = c(0, 0))
+  text(0.60, 37.9, round(parametry[which(names(parametry[1:LP]) == "SB_LCL_hgt")], digits = 0), cex = FONTSIZE, adj = c(0, 0))
+  text(0.60, 34.7, round(parametry[which(names(parametry[1:LP]) == "MU_LCL_hgt")], digits = 0), cex = FONTSIZE, adj = c(0, 0))
+  text(0.60, 31.5, round(parametry[which(names(parametry[1:LP]) == "ML_LCL_hgt")], digits = 0), cex = FONTSIZE, adj = c(0, 0))
   
-  text(0.68, 37.9, round(parametry[which(names(parametry[1:LP]) == "SB_LFC_HGT")], digits = 0), cex = FONTSIZE, adj = c(0, 0))
-  text(0.68, 34.7, round(parametry[which(names(parametry[1:LP]) == "MU_LFC_HGT")], digits = 0), cex = FONTSIZE, adj = c(0, 0))
-  text(0.68, 31.5, round(parametry[which(names(parametry[1:LP]) == "ML_LFC_HGT")], digits = 0), cex = FONTSIZE, adj = c(0, 0))
+  text(0.68, 37.9, round(parametry[which(names(parametry[1:LP]) == "SB_LFC_hgt")], digits = 0), cex = FONTSIZE, adj = c(0, 0))
+  text(0.68, 34.7, round(parametry[which(names(parametry[1:LP]) == "MU_LFC_hgt")], digits = 0), cex = FONTSIZE, adj = c(0, 0))
+  text(0.68, 31.5, round(parametry[which(names(parametry[1:LP]) == "ML_LFC_hgt")], digits = 0), cex = FONTSIZE, adj = c(0, 0))
   
-  text(0.76, 37.9, round(parametry[which(names(parametry[1:LP]) == "SB_EL_HGT")], digits = 0), cex = FONTSIZE, adj = c(0, 0))
-  text(0.76, 34.7, round(parametry[which(names(parametry[1:LP]) == "MU_EL_HGT")], digits = 0), cex = FONTSIZE, adj = c(0, 0))
-  text(0.76, 31.5, round(parametry[which(names(parametry[1:LP]) == "ML_EL_HGT")], digits = 0), cex = FONTSIZE, adj = c(0, 0))
+  text(0.76, 37.9, round(parametry[which(names(parametry[1:LP]) == "SB_EL_hgt")], digits = 0), cex = FONTSIZE, adj = c(0, 0))
+  text(0.76, 34.7, round(parametry[which(names(parametry[1:LP]) == "MU_EL_hgt")], digits = 0), cex = FONTSIZE, adj = c(0, 0))
+  text(0.76, 31.5, round(parametry[which(names(parametry[1:LP]) == "ML_EL_hgt")], digits = 0), cex = FONTSIZE, adj = c(0, 0))
   
   text(0.855, 37.9, round(parametry[which(names(parametry[1:LP]) == "SB_WMAXSHEAR")], digits = 0), cex = FONTSIZE, adj = c(0, 0))
   text(0.855, 34.7, round(parametry[which(names(parametry[1:LP]) == "MU_WMAXSHEAR")], digits = 0), cex = FONTSIZE, adj = c(0, 0))
   text(0.855, 31.5, round(parametry[which(names(parametry[1:LP]) == "ML_WMAXSHEAR")], digits = 0), cex = FONTSIZE, adj = c(0, 0))
   
-  text(0.925, 37.9, paste0("(E ", round(parametry[which(names(parametry[1:LP]) == "SB_EFF_WMAXSHEAR")], digits = 0), ")"), cex = FONTSIZE, adj = c(0, 0))
-  text(0.925, 34.7, paste0("(E ", round(parametry[which(names(parametry[1:LP]) == "MU_EFF_WMAXSHEAR")], digits = 0), ")"), cex = FONTSIZE, adj = c(0, 0))
-  text(0.925, 31.5, paste0("(E ", round(parametry[which(names(parametry[1:LP]) == "ML_EFF_WMAXSHEAR")], digits = 0), ")"), cex = FONTSIZE, adj = c(0, 0))
+  text(0.925, 37.9, paste0("(E ", round(parametry[which(names(parametry[1:LP]) == "SB_E_WMAXSHEAR")], digits = 0), ")"), cex = FONTSIZE, adj = c(0, 0))
+  text(0.925, 34.7, paste0("(E ", round(parametry[which(names(parametry[1:LP]) == "MU_E_WMAXSHEAR")], digits = 0), ")"), cex = FONTSIZE, adj = c(0, 0))
+  text(0.925, 31.5, paste0("(E ", round(parametry[which(names(parametry[1:LP]) == "ML_E_WMAXSHEAR")], digits = 0), ")"), cex = FONTSIZE, adj = c(0, 0))
   
   abline(30.25, 0)
   
@@ -540,57 +622,57 @@ sounding_plot = function(pressure, altitude, temp, dpt, wd, ws,
   text(0.12, 12.35, sprintf("%.1f", (round(parametry[which(names(parametry[1:LP]) == "BS_08km")], digits = 1))), cex = FONTSIZE, adj = c(0, 0))
   
   text(0.11, 8.95, "Sfc - HGL:", cex = FONTSIZE, adj = c(1, 0))
-  text(0.12, 8.95, sprintf("%.1f", (round(parametry[which(names(parametry[1:LP]) == "BS_SFC_to_M10")], digits = 1))), cex = FONTSIZE, adj = c(0, 0))
+  text(0.12, 8.95, sprintf("%.1f", (round(parametry[which(names(parametry[1:LP]) == "BS_0km_M10")], digits = 1))), cex = FONTSIZE, adj = c(0, 0))
   
   text(0.11, 5.55, "Effec. (SB):", cex = FONTSIZE, adj = c(1, 0))
-  text(0.12, 5.55, sprintf("%.1f", (round(parametry[which(names(parametry[1:LP]) == "BS_EFF_SB")], digits = 1))), cex = FONTSIZE, adj = c(0, 0))
+  text(0.12, 5.55, sprintf("%.1f", (round(parametry[which(names(parametry[1:LP]) == "BS_eff_SB")], digits = 1))), cex = FONTSIZE, adj = c(0, 0))
   
   text(0.11, 2.15, "Effec. (MU):", cex = FONTSIZE, adj = c(1, 0))
-  text(0.12, 2.15, sprintf("%.1f", (round(parametry[which(names(parametry[1:LP]) == "BS_EFF_MU")], digits = 1))), cex = FONTSIZE, adj = c(0, 0))
-   
+  text(0.12, 2.15, sprintf("%.1f", (round(parametry[which(names(parametry[1:LP]) == "BS_eff_MU")], digits = 1))), cex = FONTSIZE, adj = c(0, 0))
+  
   text(0.11, -1.25, "Effec. (ML):", cex = FONTSIZE, adj = c(1, 0))
-  text(0.12, -1.25, sprintf("%.1f", (round(parametry[which(names(parametry[1:LP]) == "BS_EFF_ML")], digits = 1))), cex = FONTSIZE, adj = c(0, 0))
+  text(0.12, -1.25, sprintf("%.1f", (round(parametry[which(names(parametry[1:LP]) == "BS_eff_ML")], digits = 1))), cex = FONTSIZE, adj = c(0, 0))
   segments(0.19, -3, 0.19, 30.22)
   
   ###
   
   if (sum(storm_motion == c(999, 999)) == 2) {
-  text(0.4375, 27.55, "SRH RM", cex = FONTSIZE, adj = c(1, 0))
-  text(0.4375, 25.55, "[m2/s2]", cex = FONTSIZE - 0.075, adj = c(1, 0))
-  
-  text(0.55, 27.55, "SRH LM", cex = FONTSIZE, adj = c(1, 0))
-  text(0.55, 25.55, "[m2/s2]", cex = FONTSIZE - 0.075, adj = c(1, 0))
-  
-  text(0.345, 22.55, "Sfc - 100 m:", cex = FONTSIZE, adj = c(1, 0))
-  text(0.36, 22.55, paste0(round(parametry[which(names(parametry[1:LP]) == "SRH_100m_RM")], digits = 0), ""), cex = FONTSIZE, adj = c(0, 0))
-  text(0.4725, 22.55, paste0(round(parametry[which(names(parametry[1:LP]) == "SRH_100m_LM")], digits = 0), ""), cex = FONTSIZE, adj = c(0, 0))
-  #
-  text(0.345, 19.15, "Sfc - 500 m:", cex = FONTSIZE, adj = c(1, 0))
-  text(0.36, 19.15, paste0(round(parametry[which(names(parametry[1:LP]) == "SRH_500m_RM")], digits = 0), ""), cex = FONTSIZE, adj = c(0, 0))
-  text(0.4725, 19.15, paste0(round(parametry[which(names(parametry[1:LP]) == "SRH_500m_LM")], digits = 0), ""), cex = FONTSIZE, adj = c(0, 0))
-  
-  text(0.345, 15.75, "Sfc - 1 km:", cex = FONTSIZE, adj = c(1, 0))
-  text(0.36, 15.75, paste0(round(parametry[which(names(parametry[1:LP]) == "SRH_1km_RM")], digits = 0), ""), cex = FONTSIZE, adj = c(0, 0))
-  text(0.4725, 15.75, paste0(round(parametry[which(names(parametry[1:LP]) == "SRH_1km_LM")], digits = 0), ""), cex = FONTSIZE, adj = c(0, 0))
-  
-  text(0.345, 12.35, "Sfc - 3 km:", cex = FONTSIZE, adj = c(1, 0))
-  text(0.36, 12.35, paste0(round(parametry[which(names(parametry[1:LP]) == "SRH_3km_RM")], digits = 0), ""), cex = FONTSIZE, adj = c(0, 0))
-  text(0.4725, 12.35, paste0(round(parametry[which(names(parametry[1:LP]) == "SRH_3km_LM")], digits = 0), ""), cex = FONTSIZE, adj = c(0, 0))
+    text(0.4375, 27.55, "SRH RM", cex = FONTSIZE, adj = c(1, 0))
+    text(0.4375, 25.55, "[m2/s2]", cex = FONTSIZE - 0.075, adj = c(1, 0))
+    
+    text(0.55, 27.55, "SRH LM", cex = FONTSIZE, adj = c(1, 0))
+    text(0.55, 25.55, "[m2/s2]", cex = FONTSIZE - 0.075, adj = c(1, 0))
+    
+    text(0.345, 22.55, "Sfc - 100 m:", cex = FONTSIZE, adj = c(1, 0))
+    text(0.36, 22.55, paste0(round(parametry[which(names(parametry[1:LP]) == "SRH_0100m_RM")], digits = 0), ""), cex = FONTSIZE, adj = c(0, 0))
+    text(0.4725, 22.55, paste0(round(parametry[which(names(parametry[1:LP]) == "SRH_0100m_LM")], digits = 0), ""), cex = FONTSIZE, adj = c(0, 0))
+    #
+    text(0.345, 19.15, "Sfc - 500 m:", cex = FONTSIZE, adj = c(1, 0))
+    text(0.36, 19.15, paste0(round(parametry[which(names(parametry[1:LP]) == "SRH_0500m_RM")], digits = 0), ""), cex = FONTSIZE, adj = c(0, 0))
+    text(0.4725, 19.15, paste0(round(parametry[which(names(parametry[1:LP]) == "SRH_0500m_LM")], digits = 0), ""), cex = FONTSIZE, adj = c(0, 0))
+    
+    text(0.345, 15.75, "Sfc - 1 km:", cex = FONTSIZE, adj = c(1, 0))
+    text(0.36, 15.75, paste0(round(parametry[which(names(parametry[1:LP]) == "SRH_01km_RM")], digits = 0), ""), cex = FONTSIZE, adj = c(0, 0))
+    text(0.4725, 15.75, paste0(round(parametry[which(names(parametry[1:LP]) == "SRH_01km_LM")], digits = 0), ""), cex = FONTSIZE, adj = c(0, 0))
+    
+    text(0.345, 12.35, "Sfc - 3 km:", cex = FONTSIZE, adj = c(1, 0))
+    text(0.36, 12.35, paste0(round(parametry[which(names(parametry[1:LP]) == "SRH_03km_RM")], digits = 0), ""), cex = FONTSIZE, adj = c(0, 0))
+    text(0.4725, 12.35, paste0(round(parametry[which(names(parametry[1:LP]) == "SRH_03km_LM")], digits = 0), ""), cex = FONTSIZE, adj = c(0, 0))
   } else {
     text(0.4375, 27.55, "SRH MSM", cex = FONTSIZE, adj = c(1, 0))
     text(0.4375, 25.55, "[m2/s2]", cex = FONTSIZE - 0.075, adj = c(1, 0))
     
     text(0.345, 22.55, "Sfc - 100 m:", cex = FONTSIZE, adj = c(1, 0))
-    text(0.36, 22.55, paste0(round(parametry[which(names(parametry[1:LP]) == "SRH_100m_RM")], digits = 0), ""), cex = FONTSIZE, adj = c(0, 0))
+    text(0.36, 22.55, paste0(round(parametry[which(names(parametry[1:LP]) == "SRH_0100m_RM")], digits = 0), ""), cex = FONTSIZE, adj = c(0, 0))
     #
     text(0.345, 19.15, "Sfc - 500 m:", cex = FONTSIZE, adj = c(1, 0))
-    text(0.36, 19.15, paste0(round(parametry[which(names(parametry[1:LP]) == "SRH_500m_RM")], digits = 0), ""), cex = FONTSIZE, adj = c(0, 0))
-
+    text(0.36, 19.15, paste0(round(parametry[which(names(parametry[1:LP]) == "SRH_0500m_RM")], digits = 0), ""), cex = FONTSIZE, adj = c(0, 0))
+    
     text(0.345, 15.75, "Sfc - 1 km:", cex = FONTSIZE, adj = c(1, 0))
-    text(0.36, 15.75, paste0(round(parametry[which(names(parametry[1:LP]) == "SRH_1km_RM")], digits = 0), ""), cex = FONTSIZE, adj = c(0, 0))
-
+    text(0.36, 15.75, paste0(round(parametry[which(names(parametry[1:LP]) == "SRH_01km_RM")], digits = 0), ""), cex = FONTSIZE, adj = c(0, 0))
+    
     text(0.345, 12.35, "Sfc - 3 km:", cex = FONTSIZE, adj = c(1, 0))
-    text(0.36, 12.35, paste0(round(parametry[which(names(parametry[1:LP]) == "SRH_3km_RM")], digits = 0), ""), cex = FONTSIZE, adj = c(0, 0))
+    text(0.36, 12.35, paste0(round(parametry[which(names(parametry[1:LP]) == "SRH_03km_RM")], digits = 0), ""), cex = FONTSIZE, adj = c(0, 0))
   }
   segments(0.565, 10.25, 0.565, 30.22)
   segments(0.19, 10.25, 0.6, 10.25)
@@ -627,7 +709,7 @@ sounding_plot = function(pressure, altitude, temp, dpt, wd, ws,
   text(0.96, 15.75, sprintf("%.1f", (round(parametry[which(names(parametry[1:LP]) == "LR_36km")] * -1, digits = 1))), cex = FONTSIZE, adj = c(0, 0))
   
   text(0.95, 12.35, "500700 hPa:", cex = FONTSIZE, adj = c(1, 0))
-  text(0.96, 12.35, sprintf("%.1f", (round(parametry[which(names(parametry[1:LP]) == "LR_500700hPa")] * -1, digits = 1))), cex = FONTSIZE, adj = c(0, 0))
+  text(0.96, 12.35, sprintf("%.1f", (round(parametry[which(names(parametry[1:LP]) == "LR_500700")] * -1, digits = 1))), cex = FONTSIZE, adj = c(0, 0))
   
   segments(0.7875, 10.25, 0.7875, 30.22)
   segments(0.6, 10.25, 1.2, 10.25)
@@ -648,13 +730,13 @@ sounding_plot = function(pressure, altitude, temp, dpt, wd, ws,
   ###
   
   text(0.78, 6.3, "Moisture flux [g/s/m2]:", cex = FONTSIZE, adj = c(1, 0))
-  text(0.79, 6.5, paste0(round(parametry[which(names(parametry[1:LP]) == "Moisture_Flux_02km")], digits = 0), ""), cex = FONTSIZE, adj = c(0, 0))
+  text(0.79, 6.5, paste0(round(parametry[which(names(parametry[1:LP]) == "Moisture_Flux_SR")], digits = 0), ""), cex = FONTSIZE, adj = c(0, 0))
   
   text(0.78, 2.9, "4 km DCAPE [J/kg]:", cex = FONTSIZE, adj = c(1, 0))
   text(0.79, 2.9, paste0(round(parametry[which(names(parametry[1:LP]) == "DCAPE")], digits = 0), ""), cex = FONTSIZE, adj = c(0, 0))
   
   text(0.78, -0.7, "4 km delta theta-e [K]:", cex = FONTSIZE, adj = c(1, 0))
-  text(0.79, -0.7, paste0(round(parametry[which(names(parametry[1:LP]) == "Delta_thetae")], digits = 0), ""), cex = FONTSIZE, adj = c(0, 0))
+  text(0.79, -0.7, paste0(round(parametry[which(names(parametry[1:LP]) == "THETAE_delta")], digits = 0), ""), cex = FONTSIZE, adj = c(0, 0))
   
   segments(0.865, 10.25, 0.865, -3)
   
@@ -664,14 +746,15 @@ sounding_plot = function(pressure, altitude, temp, dpt, wd, ws,
   text(0.965, 6.5, sprintf("%.1f", (round(parametry[which(names(parametry[1:LP]) == "SHIP")], digits = 1))), cex = FONTSIZE, adj = c(0, 0))
   
   text(0.955, 2.9, "SCP:", cex = FONTSIZE, adj = c(1, 0))
-  text(0.965, 2.9, sprintf("%.1f", (round(parametry[which(names(parametry[1:LP]) == "SCP_new")], digits = 1))), cex = FONTSIZE, adj = c(0, 0))
+  text(0.965, 2.9, sprintf("%.1f", (round(parametry[which(names(parametry[1:LP]) == "SCP_eff_RM")], digits = 1))), cex = FONTSIZE, adj = c(0, 0))
   
   text(0.955, -0.7, "STP:", cex = FONTSIZE, adj = c(1, 0))
-  text(0.965, -0.7, sprintf("%.1f", (round(parametry[which(names(parametry[1:LP]) == "STP_new")], digits = 1))), cex = FONTSIZE, adj = c(0, 0))
+  text(0.965, -0.7, sprintf("%.1f", (round(parametry[which(names(parametry[1:LP]) == "STP_eff_RM")], digits = 1))), cex = FONTSIZE, adj = c(0, 0))
   
   ###
   par(fig = c(0.54, 0.99, 0, 0.06), new = TRUE, mar = c(0, 0, 0, 0), oma = c(0, 0, 0, 0))
-  mtext(expression(paste(bold("thundeR"), " - rawinsonde processing tool for R v1.1.1 (2023)")),
+  mtext(bquote(paste(bold("thundeR"), .(paste0(" - rawinsonde processing tool for R v",
+                                               utils::packageVersion("thunder"), " (2027)")))),
         line = -1.2, cex = 0.7
   )
   # mtext("www.rawinsonde.com",line = -1.8, cex=0.7)
@@ -742,13 +825,13 @@ sounding_plot = function(pressure, altitude, temp, dpt, wd, ws,
   circle_color = rgb(255, 255, 255, maxColorValue = 255, alpha = 150)
   
   if (sum(storm_motion == c(999, 999)) == 2) {
-  points(LM_x, LM_y, cex = 1.75, pch = 1, col = vectors_color)
-  points(LM_x, LM_y, cex = 0.75, pch = 1, col = "black")
-  points(RM_x, RM_y, cex = 1.75, pch = 1, col = vectors_color)
-  points(RM_x, RM_y, cex = 0.75, pch = 1, col = "black")
-  arrows(0, 0, MW_x, MW_y, lty = 1, length = 0.11, angle = 22, code = 2, col = rgb(75, 75, 75, maxColorValue = 255, alpha = 100), lwd = 2.75)
-  text(LM_x, LM_y, font = 2, "LM", col = vectors_color, adj = c(0.5, -1.5), cex = 0.5)
-  text(RM_x, RM_y, font = 2, "RM", col = vectors_color, adj = c(0.5, 2.5), cex = 0.5)
+    points(LM_x, LM_y, cex = 1.75, pch = 1, col = vectors_color)
+    points(LM_x, LM_y, cex = 0.75, pch = 1, col = "black")
+    points(RM_x, RM_y, cex = 1.75, pch = 1, col = vectors_color)
+    points(RM_x, RM_y, cex = 0.75, pch = 1, col = "black")
+    arrows(0, 0, MW_x, MW_y, lty = 1, length = 0.11, angle = 22, code = 2, col = rgb(75, 75, 75, maxColorValue = 255, alpha = 100), lwd = 2.75)
+    text(LM_x, LM_y, font = 2, "LM", col = vectors_color, adj = c(0.5, -1.5), cex = 0.5)
+    text(RM_x, RM_y, font = 2, "RM", col = vectors_color, adj = c(0.5, 2.5), cex = 0.5)
   } else {
     points(RM_x, RM_y, cex = 1.75, pch = 1, col = vectors_color)
     points(RM_x, RM_y, cex = 0.75, pch = 1, col = "black")
@@ -767,21 +850,21 @@ sounding_plot = function(pressure, altitude, temp, dpt, wd, ws,
          round(max_speed * -1.17 * sin(135 * pi / 180), 2),
          lty = par("lty"), lwd = 0, col = rgb(255, 255, 255, maxColorValue = 255, alpha = 200)
     )
-  text(round(max_speed * 1.37 * cos(135 * pi / 180), 2),
-       round(max_speed * -1.14 * sin(135 * pi / 180), 2),
-       adj = c(0, 0),
-       labels = paste0("Right-moving: ", sprintf("%.0f", round(parametry[which(names(parametry[1:LP]) == "Bunkers_RM_A")], digits = 0)), " / ", sprintf("%.1f", round(parametry[which(names(parametry[1:LP]) == "Bunkers_RM_M")], digits = 1)), " m/s"), col = "black", cex = 0.66
-  )
-  text(round(max_speed * 1.37 * cos(135 * pi / 180), 2),
-       round(max_speed * -0.99 * sin(135 * pi / 180), 2),
-       adj = c(0, 0),
-       labels = paste0("Storm-motion: ", sprintf("%.0f", round(parametry[which(names(parametry[1:LP]) == "Bunkers_MW_A")], digits = 0)), " / ", sprintf("%.1f", round(parametry[which(names(parametry[1:LP]) == "Bunkers_MW_M")], digits = 1)), " m/s"), col = "black", cex = 0.66
-  )
-  text(round(max_speed * 1.37 * cos(135 * pi / 180), 2),
-       round(max_speed * -0.84 * sin(135 * pi / 180), 2),
-       adj = c(0, 0),
-       labels = paste0("Left-moving: ", sprintf("%.0f", round(parametry[which(names(parametry[1:LP]) == "Bunkers_LM_A")], digits = 0)), " / ", sprintf("%.1f", round(parametry[which(names(parametry[1:LP]) == "Bunkers_LM_M")], digits = 1)), " m/s"), col = "black", cex = 0.66
-  )
+    text(round(max_speed * 1.37 * cos(135 * pi / 180), 2),
+         round(max_speed * -1.14 * sin(135 * pi / 180), 2),
+         adj = c(0, 0),
+         labels = paste0("Right-moving: ", sprintf("%.0f", round(parametry[which(names(parametry[1:LP]) == "Bunkers_RM_A")], digits = 0)), " / ", sprintf("%.1f", round(parametry[which(names(parametry[1:LP]) == "Bunkers_RM_M")], digits = 1)), " m/s"), col = "black", cex = 0.66
+    )
+    text(round(max_speed * 1.37 * cos(135 * pi / 180), 2),
+         round(max_speed * -0.99 * sin(135 * pi / 180), 2),
+         adj = c(0, 0),
+         labels = paste0("Storm-motion: ", sprintf("%.0f", round(parametry[which(names(parametry[1:LP]) == "Bunkers_MW_A")], digits = 0)), " / ", sprintf("%.1f", round(parametry[which(names(parametry[1:LP]) == "Bunkers_MW_M")], digits = 1)), " m/s"), col = "black", cex = 0.66
+    )
+    text(round(max_speed * 1.37 * cos(135 * pi / 180), 2),
+         round(max_speed * -0.84 * sin(135 * pi / 180), 2),
+         adj = c(0, 0),
+         labels = paste0("Left-moving: ", sprintf("%.0f", round(parametry[which(names(parametry[1:LP]) == "Bunkers_LM_A")], digits = 0)), " / ", sprintf("%.1f", round(parametry[which(names(parametry[1:LP]) == "Bunkers_LM_M")], digits = 1)), " m/s"), col = "black", cex = 0.66
+    )
   } else {
     rect(round(max_speed * 1.38 * cos(135 * pi / 180), 2),
          round(max_speed * -1.00 * sin(135 * pi / 180), 2),
@@ -794,7 +877,7 @@ sounding_plot = function(pressure, altitude, temp, dpt, wd, ws,
          adj = c(0, 0),
          labels = paste0("Manual storm-motion: ", sprintf("%.0f", round(parametry[which(names(parametry[1:LP]) == "Bunkers_LM_A")], digits = 0)), " / ", sprintf("%.1f", round(parametry[which(names(parametry[1:LP]) == "Bunkers_LM_M")], digits = 1)), " m/s"), col = "black", cex = 0.66
     )
-}
+  }
   
   # box()
   
@@ -802,3 +885,4 @@ sounding_plot = function(pressure, altitude, temp, dpt, wd, ws,
   
   title(title, outer = T, line = -1.5)
 }
+
