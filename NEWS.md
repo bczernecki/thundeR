@@ -1,18 +1,20 @@
 
-# thundeR 2.0.0
+# thundeR 1.4.0
 
-* **Breaking change:** the output of `sounding_compute()` has been reorganised. It now returns 372 parameters (previously 197), grouped by parcel, and most of the existing parameters were renamed (e.g. `MU_LCL_HGT` → `MU_LCL_hgt`, `MU_03km_CAPE` → `MU_CAPE_3km`, `SRH_1km_RM` → `SRH_01km_RM`, `BS_EFF_MU` → `BS_eff_MU`, `STP_fix` → `STP_fix_RM`). Code that selects parameters by name or by position needs to be updated
+* **Breaking change:** the output of `sounding_compute()` has been reorganised. It now returns 382 parameters (previously 197), grouped by parcel, and most of the existing parameters were renamed (e.g. `MU_LCL_HGT` → `MU_LCL_hgt`, `MU_03km_CAPE` → `MU_CAPE_3km`, `SRH_1km_RM` → `SRH_01km_RM`, `BS_EFF_MU` → `BS_eff_MU`, `STP_fix` → `STP_fix_RM`). Code that selects parameters by name or by position needs to be updated
 * Removed parameters include `*_WMAX`, `*_CAPE_M10`, `*_CAPE_M10_PT`, `Showalter_Index`, `SWEAT_Index`, `Wind_Index`, `TIP`, `STP_new`, `SCP_new`, `SHERBS3_v2`, `SHERBE_v2` and the `MW_SR_*` storm-relative mean winds (replaced by `SRW_*`)
 * Two new parcels: mixed-layer most-unstable (`MUML_*`) and most-unstable parcel originating between 500 and 3000 m AGL (`MU5_*`, replacing the former `MU_*_500` parameters), next to the surface-based (`SB_*`), mixed-layer (`ML_*`) and most-unstable (`MU_*`) parcels
-* Entraining CAPE (ECAPE) and related parameters computed in C++ for every parcel (`*_E_CAPE`, `*_E_CAPE_3km`, `*_E_CAPE_HGL`, `*_E_buoy*`, `*_E_LI`, `*_E_WMAXSHEAR*`)
+* Entraining CAPE (ECAPE) and related parameters computed in C++ for every parcel (`*_E_CAPE`, `*_E_CAPE_3km`, `*_E_CAPE_HGL`, `*_E_buoy*`, `*_E_LI`, `*_E_WMAXSHEAR*`), including the normalised ECAPE (`*_E_tilde`) and the updraft radius (`*_E_radius`)
 * New parcel parameters: peak buoyancy (`*_buoy`, `*_buoy_HGL`, `*_buoy_3km`), `*_LI_M25`, `*_LI_LCL_2km`, `*_CIN_4km`, cold and warm cloud depths, equal layer depth and CAPE in the hail growth layer (-10°C to -40°C)
-* New kinematic parameters: storm-relative winds (`SRW_*`) and ventilation (`Ventilation_*`), effective-layer SRH (`SRH_eff_*`), SRH and streamwise vorticity including surface friction (`*_G`), crosswise vorticity (`CV_*`), critical angle (`CA0500_*`), low-, mid- and upper-level maximum wind speed and shear (`WS_*max`, `BS_*max`), 0-6 km bulk shear smoothness, Bunkers storm motion based on the 0-4 km layer (`Bunkers_4_*`) and Peters et al. storm motion (`CBV_*`)
+* New kinematic parameters: storm-relative winds (`SRW_*`) and ventilation (`Ventilation_*`), effective-layer SRH (`SRH_eff_*`), SRH and streamwise vorticity including surface friction (`*_G`), crosswise vorticity (`CV_*`), critical angle (`CA0500_*`), low-, mid- and upper-level maximum wind speed and shear (`WS_*max`, `BS_*max`), 0-6 km bulk shear smoothness, Bunkers storm motion based on the 0-4 km layer (`Bunkers_4_*`) and the calibrated Bunkers vector (`CBV_*`), in which the 7.5 m/s Bunkers deviation is scaled by 0-3 km storm-relative helicity
 * New composite and moisture parameters: `STP_eff_*`, `SCP_eff_*`, `HSI_mod`, `DCP_eff`, `SHERB_mod`, `PRCP_WATER_eff`, `Moisture_Flux_SR*`, RH between the LCL and 3 km for each parcel and 850-500 hPa RH
 * `sounding_plot()` and `sounding_save()` gain an `ECAPE` argument that draws entraining parcels on the Skew-T diagram together with a table of ECAPE values
 * Major speed-up of the C++ engine: vertical profiles and parcel trajectories are now stored in `std::vector` instead of `std::list`. `sounding_compute()` is about 1.4x, 2x and 3.7x faster for `accuracy` 1, 2 and 3 respectively
 * `get_sounding()` uses the new University of Wyoming sounding service (`https://weather.uwyo.edu/wsgi/sounding`), as the previous endpoints stopped working. The service may return levels without wind data, which were not present before
 * `sounding_export()` no longer triggers `subscript out of bounds` warnings and handles the `storm_motion` argument in the same way as `sounding_compute()`
 * Fixed reads from empty containers in the C++ module
+* Fixed `WS_LLmax`, `WS_MLmax`, `WS_ULmax`, `BS_LLmax`, `BS_MLmax`, `BS_ULmax` and `BS_5004000m_2km_max`, which read the surface wind instead of most of the intended heights; the maximum is now taken over all interpolated levels in the layer
+* `BS_06km_smoothness` is now the mean divided by the standard deviation of the bulk shear in twelve 500 m layers between the surface and 6 km AGL (values > 1: shear spread evenly with height); the previous formula was undefined for evenly distributed shear and read wrong levels above 2 km
 
 # thundeR 1.1.3
 

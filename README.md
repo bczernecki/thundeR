@@ -20,7 +20,7 @@ downloads](http://cranlogs.r-pkg.org/badges/thunder)](https://cran.r-project.org
 rapid computation and visualisation of convective parameters commonly
 used in the operational forecasting of severe convective storms. Core
 algorithm is based on C++ code implemented into R language via `Rcpp`.
-This solution allows to compute over 370 thermodynamic and kinematic
+This solution allows to compute over 380 thermodynamic and kinematic
 parameters (including entraining CAPE, ECAPE) in less than 0.02s per profile and process large datasets
 such as reanalyses or operational NWP models in a reasonable amount of
 time. Package has been developed since 2017 by research meteorologists
@@ -112,7 +112,7 @@ ws = c(5, 10, 20, 30, 40, 5, 0) # wind speed [knots]
 accuracy = 2 # accuracy of computations where 3 = high (slow), 2 = medium (recommended), 1 = low (fast)
 sounding_compute(pressure, altitude, temp, dpt, wd, ws, accuracy)
 
-# First 33 of 372 parameters (see ?sounding_compute for the full list):
+# First 33 of 382 parameters (see ?sounding_compute for the full list):
 #               SB_CAPE           SB_CAPE_3km           SB_CAPE_HGL
 #             2269.9257              575.6293              998.1443
 #               SB_buoy           SB_buoy_HGL           SB_buoy_3km
@@ -236,7 +236,7 @@ AGL)
     for a maximum of 16-18 km AGL or lower.
 -   Values of parameters will be different for different accuracy
     settings.
--   Since version 2.0.0 the output of `sounding_compute()` has been
+-   Since version 1.4.0 the output of `sounding_compute()` has been
     reorganised and most parameters were renamed (e.g. `MU_LCL_HGT` →
     `MU_LCL_hgt`, `SRH_1km_RM` → `SRH_01km_RM`, `BS_EFF_MU` → `BS_eff_MU`).
     Scripts that select parameters by name or by position need to be

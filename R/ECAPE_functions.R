@@ -31,14 +31,6 @@ heaviside <- function(x, a = 0){
   return(result)
 }
 
-dpt2w <- function(p,t,dpt){
-  RH = aiRthermo::dewpointdepression2rh(p*100, t+273.15, t-dpt, consts = export_constants())
-  RH = ifelse(RH>100,100,RH)
-  RH = ifelse(RH<0,0,RH)
-  W = aiRthermo::rh2w(p*100, t+273.15, RH, consts = export_constants())
-  return(W)
-}
-
 compute_rsat <- function(T,p,iceflag){
   omeg = ((T - T1)/(T2-T1))*heaviside((T - T1)/(T2-T1))*heaviside((1 - (T - T1)/(T2-T1))) + heaviside(-(1 - (T - T1)/(T2-T1)))
   if(iceflag==0){

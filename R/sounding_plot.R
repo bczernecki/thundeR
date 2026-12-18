@@ -126,38 +126,41 @@ sounding_plot = function(pressure, altitude, temp, dpt, wd, ws,
   
   LP = max(which(!is.na(names(parametry))))
   
-  output$MU_ECAPE <- ECAPE_parcel(output$pressure*100, 
-                                   output$altitude-output$altitude[1], 
-                                   output$temp+273.15, 
-                                   SH,  
-                                   ifelse(is.nan(as.numeric(parametry[which(names(parametry)=="MU_LFC_hgt")])),0,as.numeric(parametry[which(names(parametry)=="MU_LFC_hgt")])),
-                                   ifelse(is.nan(as.numeric(parametry[which(names(parametry)=="MU_EL_hgt")])),0,as.numeric(parametry[which(names(parametry)=="MU_EL_hgt")])),
-                                   parametry[which(names(parametry)=="MU_CAPE")],
-                                   parametry[which(names(parametry)=="SRW_eff_CBV")],
-                                   output$tempV+273.15,
-                                   output$MU+273.15)
+  # entraining parcel profiles are only drawn when ECAPE = TRUE
+  if (ECAPE) {
+    output$MU_ECAPE <- ECAPE_parcel(output$pressure*100, 
+                                     output$altitude-output$altitude[1], 
+                                     output$temp+273.15, 
+                                     SH,  
+                                     ifelse(is.nan(as.numeric(parametry[which(names(parametry)=="MU_LFC_hgt")])),0,as.numeric(parametry[which(names(parametry)=="MU_LFC_hgt")])),
+                                     ifelse(is.nan(as.numeric(parametry[which(names(parametry)=="MU_EL_hgt")])),0,as.numeric(parametry[which(names(parametry)=="MU_EL_hgt")])),
+                                     parametry[which(names(parametry)=="MU_CAPE")],
+                                     parametry[which(names(parametry)=="SRW_eff_CBV")],
+                                     output$tempV+273.15,
+                                     output$MU+273.15)
 
-  output$SB_ECAPE <- ECAPE_parcel(output$pressure*100, 
-                                   output$altitude-output$altitude[1], 
-                                   output$temp+273.15, 
-                                   SH,  
-                                   ifelse(is.nan(as.numeric(parametry[which(names(parametry)=="SB_LFC_hgt")])),0,as.numeric(parametry[which(names(parametry)=="SB_LFC_hgt")])),
-                                   ifelse(is.nan(as.numeric(parametry[which(names(parametry)=="SB_EL_hgt")])),0,as.numeric(parametry[which(names(parametry)=="SB_EL_hgt")])),
-                                   parametry[which(names(parametry)=="SB_CAPE")],
-                                   parametry[which(names(parametry)=="SRW_0500m_CBV")],
-                                   output$tempV+273.15,
-                                   output$SB+273.15)
+    output$SB_ECAPE <- ECAPE_parcel(output$pressure*100, 
+                                     output$altitude-output$altitude[1], 
+                                     output$temp+273.15, 
+                                     SH,  
+                                     ifelse(is.nan(as.numeric(parametry[which(names(parametry)=="SB_LFC_hgt")])),0,as.numeric(parametry[which(names(parametry)=="SB_LFC_hgt")])),
+                                     ifelse(is.nan(as.numeric(parametry[which(names(parametry)=="SB_EL_hgt")])),0,as.numeric(parametry[which(names(parametry)=="SB_EL_hgt")])),
+                                     parametry[which(names(parametry)=="SB_CAPE")],
+                                     parametry[which(names(parametry)=="SRW_0500m_CBV")],
+                                     output$tempV+273.15,
+                                     output$SB+273.15)
   
-  output$ML_ECAPE <- ECAPE_parcel(output$pressure*100, 
-                                   output$altitude-output2$altitude[1], 
-                                   output$temp+273.15, 
-                                   SH,  
-                                   ifelse(is.nan(as.numeric(parametry[which(names(parametry)=="ML_LFC_hgt")])),0,as.numeric(parametry[which(names(parametry)=="ML_LFC_hgt")])),
-                                   ifelse(is.nan(as.numeric(parametry[which(names(parametry)=="ML_EL_hgt")])),0,as.numeric(parametry[which(names(parametry)=="ML_EL_hgt")])),
-                                   parametry[which(names(parametry)=="ML_CAPE")],
-                                   parametry[which(names(parametry)=="SRW_0500m_CBV")],
-                                   output$tempV+273.15,
-                                   output$ML+273.15)
+    output$ML_ECAPE <- ECAPE_parcel(output$pressure*100, 
+                                     output$altitude-output2$altitude[1], 
+                                     output$temp+273.15, 
+                                     SH,  
+                                     ifelse(is.nan(as.numeric(parametry[which(names(parametry)=="ML_LFC_hgt")])),0,as.numeric(parametry[which(names(parametry)=="ML_LFC_hgt")])),
+                                     ifelse(is.nan(as.numeric(parametry[which(names(parametry)=="ML_EL_hgt")])),0,as.numeric(parametry[which(names(parametry)=="ML_EL_hgt")])),
+                                     parametry[which(names(parametry)=="ML_CAPE")],
+                                     parametry[which(names(parametry)=="SRW_0500m_CBV")],
+                                     output$tempV+273.15,
+                                     output$ML+273.15)
+  }
   
   ###
   
@@ -753,8 +756,11 @@ sounding_plot = function(pressure, altitude, temp, dpt, wd, ws,
   
   ###
   par(fig = c(0.54, 0.99, 0, 0.06), new = TRUE, mar = c(0, 0, 0, 0), oma = c(0, 0, 0, 0))
+  # version and year come from the installed package, so the footer never goes stale
+  pkg_date = suppressWarnings(utils::packageDate("thunder"))
+  pkg_year = format(if (is.na(pkg_date)) Sys.Date() else pkg_date, "%Y")
   mtext(bquote(paste(bold("thundeR"), .(paste0(" - rawinsonde processing tool for R v",
-                                               utils::packageVersion("thunder"), " (2027)")))),
+                                               utils::packageVersion("thunder"), " (", pkg_year, ")")))),
         line = -1.2, cex = 0.7
   )
   # mtext("www.rawinsonde.com",line = -1.8, cex=0.7)

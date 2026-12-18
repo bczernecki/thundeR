@@ -3014,6 +3014,8 @@ public:
 
   double BS06_var_SD();
   double BS06_var_SI();
+  int levelIndex(double z);
+  double layerMax(double bottom, double top, bool shear);
   double BS16_var_SD();
   double BS16_var_SI();
 
@@ -5081,148 +5083,57 @@ double IndicesCollector::SBMRatio(){
   return Get(S->th->mixing,S->th->surfaceBased->startIndex);
 }
 
-double IndicesCollector::WS_ULmax(){
-  int h1 = cache->getHeightIndex(5000); 
-  int h2 = cache->getHeightIndex(5500); 
-  int h3 = cache->getHeightIndex(6000); 
-  int h4 = cache->getHeightIndex(6500); 
-  int h5 = cache->getHeightIndex(7000); 
-  int h6 = cache->getHeightIndex(7500); 
-  int h7 = cache->getHeightIndex(8000); 
-  int h8 = cache->getHeightIndex(8500); 
-  int h9 = cache->getHeightIndex(9000); 
-  double BS1 = (Get(S->ks->vw,h1)).abs();
-  double BS2 = (Get(S->ks->vw,h2)).abs();
-  double BS3 = (Get(S->ks->vw,h3)).abs();
-  double BS4 = (Get(S->ks->vw,h4)).abs();
-  double BS5 = (Get(S->ks->vw,h5)).abs();
-  double BS6 = (Get(S->ks->vw,h6)).abs();
-  double BS7 = (Get(S->ks->vw,h7)).abs();
-  double BS8 = (Get(S->ks->vw,h8)).abs();
-  double BS9 = (Get(S->ks->vw,h9)).abs();
-  return max(max(max(max(max(max(max(max(BS1,BS2),BS3),BS4),BS5),BS6),BS7),BS8),BS9);
+double IndicesCollector::WS_ULmax(){ return layerMax(5000, 9000, false); }
+
+// index of the profile level closest to height z (m AGL); -1 if z lies outside the profile
+int IndicesCollector::levelIndex(double z){
+  vector<double>* hv = S->h;
+  size_t n = min(hv->size(), S->ks->vw->size());
+  double target = S->th->h0 + z;
+  if (n == 0 || target < (*hv)[0] || target > (*hv)[n-1]) return -1;
+  size_t i = lower_bound(hv->begin(), hv->begin() + n, target) - hv->begin();
+  if (i > 0 && (target - (*hv)[i-1]) <= ((*hv)[i] - target)) i--;
+  return (int) i;
 }
 
-double IndicesCollector::WS_LLmax(){
-  int h1 = cache->getHeightIndex(200); 
-  int h2 = cache->getHeightIndex(400); 
-  int h3 = cache->getHeightIndex(600); 
-  int h4 = cache->getHeightIndex(800); 
-  int h5 = cache->getHeightIndex(1000); 
-  int h6 = cache->getHeightIndex(1200); 
-  int h7 = cache->getHeightIndex(1400); 
-  int h8 = cache->getHeightIndex(1600); 
-  int h9 = cache->getHeightIndex(1800); 
-  int h10 = cache->getHeightIndex(2000); 
-  double BS1 = (Get(S->ks->vw,h1)).abs();
-  double BS2 = (Get(S->ks->vw,h2)).abs();
-  double BS3 = (Get(S->ks->vw,h3)).abs();
-  double BS4 = (Get(S->ks->vw,h4)).abs();
-  double BS5 = (Get(S->ks->vw,h5)).abs();
-  double BS6 = (Get(S->ks->vw,h6)).abs();
-  double BS7 = (Get(S->ks->vw,h7)).abs();
-  double BS8 = (Get(S->ks->vw,h8)).abs();
-  double BS9 = (Get(S->ks->vw,h9)).abs();
-  double BS10 = (Get(S->ks->vw,h10)).abs();
-  return max(max(max(max(max(max(max(max(max(BS1,BS2),BS3),BS4),BS5),BS6),BS7),BS8),BS9),BS10);
+// maximum wind speed (shear = false) or maximum bulk shear from the surface
+// (shear = true) over all profile levels between bottom and top (m AGL);
+// NaN if the profile has no level in that layer
+double IndicesCollector::layerMax(double bottom, double top, bool shear){
+  double h0 = S->th->h0;
+  Vector sfc = Get(S->ks->vw, 0);
+  double result = sqrt(-1);
+  size_t n = min(S->h->size(), S->ks->vw->size());
+  for (size_t i = 0; i < n; i++) {
+    double z = (*S->h)[i] - h0;
+    if (z < bottom) continue;
+    if (z > top) break;
+    Vector v = (*S->ks->vw)[i];
+    double val = shear ? (v - sfc).abs() : v.abs();
+    if (isnan(result) || val > result) result = val;
+  }
+  return result;
 }
 
-double IndicesCollector::WS_MLmax(){
-  int h1 = cache->getHeightIndex(2000); 
-  int h2 = cache->getHeightIndex(2500); 
-  int h3 = cache->getHeightIndex(3000); 
-  int h4 = cache->getHeightIndex(3500); 
-  int h5 = cache->getHeightIndex(4000); 
-  int h6 = cache->getHeightIndex(4500); 
-  int h7 = cache->getHeightIndex(5000); 
-  double BS1 = (Get(S->ks->vw,h1)).abs();
-  double BS2 = (Get(S->ks->vw,h2)).abs();
-  double BS3 = (Get(S->ks->vw,h3)).abs();
-  double BS4 = (Get(S->ks->vw,h4)).abs();
-  double BS5 = (Get(S->ks->vw,h5)).abs();
-  double BS6 = (Get(S->ks->vw,h6)).abs();
-  double BS7 = (Get(S->ks->vw,h7)).abs();
-  return max(max(max(max(max(max(BS1,BS2),BS3),BS4),BS5),BS6),BS7);
-}
+double IndicesCollector::WS_LLmax(){ return layerMax(200, 2000, false); }
 
-double IndicesCollector::BS_LLmax(){
-  int h1 = cache->getHeightIndex(200); 
-  int h2 = cache->getHeightIndex(400); 
-  int h3 = cache->getHeightIndex(600); 
-  int h4 = cache->getHeightIndex(800); 
-  int h5 = cache->getHeightIndex(1000); 
-  int h6 = cache->getHeightIndex(1200); 
-  int h7 = cache->getHeightIndex(1400); 
-  int h8 = cache->getHeightIndex(1600); 
-  int h9 = cache->getHeightIndex(1800); 
-  int h10 = cache->getHeightIndex(2000); 
-  double BS1 = (Get(S->ks->vw,h1) - Get(S->ks->vw,0)).abs();
-  double BS2 = (Get(S->ks->vw,h2) - Get(S->ks->vw,0)).abs();
-  double BS3 = (Get(S->ks->vw,h3) - Get(S->ks->vw,0)).abs();
-  double BS4 = (Get(S->ks->vw,h4) - Get(S->ks->vw,0)).abs();
-  double BS5 = (Get(S->ks->vw,h5) - Get(S->ks->vw,0)).abs();
-  double BS6 = (Get(S->ks->vw,h6) - Get(S->ks->vw,0)).abs();
-  double BS7 = (Get(S->ks->vw,h7) - Get(S->ks->vw,0)).abs();
-  double BS8 = (Get(S->ks->vw,h8) - Get(S->ks->vw,0)).abs();
-  double BS9 = (Get(S->ks->vw,h9) - Get(S->ks->vw,0)).abs();
-  double BS10 = (Get(S->ks->vw,h10) - Get(S->ks->vw,0)).abs();
-  return max(max(max(max(max(max(max(max(max(BS1,BS2),BS3),BS4),BS5),BS6),BS7),BS8),BS9),BS10);
-}
+double IndicesCollector::WS_MLmax(){ return layerMax(2000, 5000, false); }
 
-double IndicesCollector::BS_ULmax(){
-  int h1 = cache->getHeightIndex(5000); 
-  int h2 = cache->getHeightIndex(5500); 
-  int h3 = cache->getHeightIndex(6000); 
-  int h4 = cache->getHeightIndex(6500); 
-  int h5 = cache->getHeightIndex(7000); 
-  int h6 = cache->getHeightIndex(7500); 
-  int h7 = cache->getHeightIndex(8000); 
-  int h8 = cache->getHeightIndex(8500); 
-  int h9 = cache->getHeightIndex(9000); 
-  double BS1 = (Get(S->ks->vw,h1) - Get(S->ks->vw,0)).abs();
-  double BS2 = (Get(S->ks->vw,h2) - Get(S->ks->vw,0)).abs();
-  double BS3 = (Get(S->ks->vw,h3) - Get(S->ks->vw,0)).abs();
-  double BS4 = (Get(S->ks->vw,h4) - Get(S->ks->vw,0)).abs();
-  double BS5 = (Get(S->ks->vw,h5) - Get(S->ks->vw,0)).abs();
-  double BS6 = (Get(S->ks->vw,h6) - Get(S->ks->vw,0)).abs();
-  double BS7 = (Get(S->ks->vw,h7) - Get(S->ks->vw,0)).abs();
-  double BS8 = (Get(S->ks->vw,h8) - Get(S->ks->vw,0)).abs();
-  double BS9 = (Get(S->ks->vw,h9) - Get(S->ks->vw,0)).abs();
-  return max(max(max(max(max(max(max(max(BS1,BS2),BS3),BS4),BS5),BS6),BS7),BS8),BS9);
-}
+double IndicesCollector::BS_LLmax(){ return layerMax(200, 2000, true); }
 
+double IndicesCollector::BS_ULmax(){ return layerMax(5000, 9000, true); }
+
+// maximum bulk shear over a 2 km deep layer whose bottom lies between 500 and 2000 m AGL
 double IndicesCollector::BS_500_2km_max(){
-  int h1 = cache->getHeightIndex(500); 
-  int h2 = cache->getHeightIndex(600); 
-  int h3 = cache->getHeightIndex(700); 
-  int h4 = cache->getHeightIndex(800); 
-  int h5 = cache->getHeightIndex(1000); 
-  int h6 = cache->getHeightIndex(1200); 
-  int h7 = cache->getHeightIndex(1400);
-  int h8 = cache->getHeightIndex(1600);
-  int h9 = cache->getHeightIndex(1800);
-  int h10 = cache->getHeightIndex(2000);
-  int h11 = cache->getHeightIndex(2500);
-  int h12 = cache->getHeightIndex(2600);
-  int h13 = cache->getHeightIndex(2700); 
-  int h14 = cache->getHeightIndex(2800);
-  int h15 = cache->getHeightIndex(3000);
-  int h16 = cache->getHeightIndex(3200);
-  int h17 = cache->getHeightIndex(3400);
-  int h18 = cache->getHeightIndex(3600);
-  int h19 = cache->getHeightIndex(3800);
-  int h20 = cache->getHeightIndex(4000);	
-  double BS1 = (Get(S->ks->vw,h11) - Get(S->ks->vw,h1)).abs();
-  double BS2 = (Get(S->ks->vw,h12) - Get(S->ks->vw,h2)).abs();
-  double BS3 = (Get(S->ks->vw,h13) - Get(S->ks->vw,h3)).abs();
-  double BS4 = (Get(S->ks->vw,h14) - Get(S->ks->vw,h4)).abs();
-  double BS5 = (Get(S->ks->vw,h15) - Get(S->ks->vw,h5)).abs();
-  double BS6 = (Get(S->ks->vw,h16) - Get(S->ks->vw,h6)).abs();
-  double BS7 = (Get(S->ks->vw,h17) - Get(S->ks->vw,h7)).abs();
-  double BS8 = (Get(S->ks->vw,h18) - Get(S->ks->vw,h8)).abs();
-  double BS9 = (Get(S->ks->vw,h19) - Get(S->ks->vw,h9)).abs();
-  double BS10 = (Get(S->ks->vw,h20) - Get(S->ks->vw,h10)).abs();
-  return max(max(max(max(max(max(max(max(max(BS1,BS2),BS3),BS4),BS5),BS6),BS7),BS8),BS9),BS10);
+  const double bottoms[] = {500, 600, 700, 800, 1000, 1200, 1400, 1600, 1800, 2000};
+  double result = sqrt(-1);
+  for (double zb : bottoms) {
+    int lo = levelIndex(zb), hi = levelIndex(zb + 2000);
+    if (lo < 0 || hi < 0) continue;
+    double bs = ((*S->ks->vw)[hi] - (*S->ks->vw)[lo]).abs();
+    if (isnan(result) || bs > result) result = bs;
+  }
+  return result;
 }
 
 double IndicesCollector::BS_500_1km_max(){
@@ -5266,23 +5177,7 @@ double IndicesCollector::BS_500_1km_max(){
   return max(max(max(max(max(max(max(max(max(max(max(max(max(max(BS1,BS2),BS3),BS4),BS5),BS6),BS7),BS8),BS9),BS10),BS11),BS12),BS13),BS14),BS15);
 }
 
-double IndicesCollector::BS_MLmax(){
-  int h1 = cache->getHeightIndex(2000); 
-  int h2 = cache->getHeightIndex(2500); 
-  int h3 = cache->getHeightIndex(3000); 
-  int h4 = cache->getHeightIndex(3500); 
-  int h5 = cache->getHeightIndex(4000); 
-  int h6 = cache->getHeightIndex(4500); 
-  int h7 = cache->getHeightIndex(5000); 
-  double BS1 = (Get(S->ks->vw,h1) - Get(S->ks->vw,0)).abs();
-  double BS2 = (Get(S->ks->vw,h2) - Get(S->ks->vw,0)).abs();
-  double BS3 = (Get(S->ks->vw,h3) - Get(S->ks->vw,0)).abs();
-  double BS4 = (Get(S->ks->vw,h4) - Get(S->ks->vw,0)).abs();
-  double BS5 = (Get(S->ks->vw,h5) - Get(S->ks->vw,0)).abs();
-  double BS6 = (Get(S->ks->vw,h6) - Get(S->ks->vw,0)).abs();
-  double BS7 = (Get(S->ks->vw,h7) - Get(S->ks->vw,0)).abs();
-  return max(max(max(max(max(max(BS1,BS2),BS3),BS4),BS5),BS6),BS7);
-}
+double IndicesCollector::BS_MLmax(){ return layerMax(2000, 5000, true); }
 
 double IndicesCollector::BS06_var_SD(){
   int H500 = cache->getHeightIndex(500); 
@@ -5324,44 +5219,20 @@ double IndicesCollector::BS06_var_SD(){
   return 1.0/result;
 }
 
+// smoothness of the 0-6 km bulk shear: mean / standard deviation of the shear in
+// twelve consecutive 500 m layers (> 1: shear spread evenly with height, < 1: shear
+// concentrated in a few layers); capped at 10, NaN if the profile is shallower than 6 km
 double IndicesCollector::BS06_var_SI(){
-  int H500 = cache->getHeightIndex(500); 
-  int H1000 = cache->getHeightIndex(1000); 
-  int H1500 = cache->getHeightIndex(1500); 
-  int H2000 = cache->getHeightIndex(2000); 
-  int H2500 = cache->getHeightIndex(2500); 
-  int H3000 = cache->getHeightIndex(3000); 
-  int H3500 = cache->getHeightIndex(3500); 
-  int H4000 = cache->getHeightIndex(4000); 
-  int H4500 = cache->getHeightIndex(4500); 
-  int H5000 = cache->getHeightIndex(5000); 
-  int H5500 = cache->getHeightIndex(5500); 
-  int H6000 = cache->getHeightIndex(6000); 
-  Vector V01 = Get(S->ks->vw,H500) - Get(S->ks->vw,0);
-  Vector V02 = Get(S->ks->vw,H1000) - Get(S->ks->vw,H500);
-  Vector V03 = Get(S->ks->vw,H1500) - Get(S->ks->vw,H1000);
-  Vector V04 = Get(S->ks->vw,H2000) - Get(S->ks->vw,H1500);
-  Vector V05 = Get(S->ks->vw,H2500) - Get(S->ks->vw,H2000);
-  Vector V06 = Get(S->ks->vw,H3000) - Get(S->ks->vw,H2500);
-  Vector V07 = Get(S->ks->vw,H3500) - Get(S->ks->vw,H3000);
-  Vector V08 = Get(S->ks->vw,H4000) - Get(S->ks->vw,H3500);
-  Vector V09 = Get(S->ks->vw,H4500) - Get(S->ks->vw,H4000);
-  Vector V10 = Get(S->ks->vw,H5000) - Get(S->ks->vw,H4500);
-  Vector V11 = Get(S->ks->vw,H5500) - Get(S->ks->vw,H5000);
-  Vector V12 = Get(S->ks->vw,H6000) - Get(S->ks->vw,H5500);  
-  vector<double> diffs = { V01.abs() - V02.abs(),
-                        V02.abs() - V03.abs(),
-                        V03.abs() - V04.abs(),
-                        V04.abs() - V05.abs(),
-                        V05.abs() - V06.abs(),
-                        V06.abs() - V07.abs(),
-                        V07.abs() - V08.abs(),
-                        V08.abs() - V09.abs(),
-                        V09.abs() - V10.abs(),
-                        V10.abs() - V11.abs(),
-                        V11.abs() - V12.abs() };  
-  double result = 1.0 / (computeStandardDeviation(diffs) / abs(computeMean(diffs)));
-  return result;
+  vector<double> seg;
+  for (int k = 0; k < 12; k++) {
+    int lo = levelIndex(500.0 * k), hi = levelIndex(500.0 * (k + 1));
+    if (lo < 0 || hi < 0) return sqrt(-1);
+    seg.push_back(((*S->ks->vw)[hi] - (*S->ks->vw)[lo]).abs());
+  }
+  double mean = computeMean(seg), sd = computeStandardDeviation(seg);
+  if (mean == 0) return sqrt(-1);
+  if (sd == 0 || mean / sd > 10) return 10;
+  return mean / sd;
 }
 
 double IndicesCollector::BS16_var_SD(){
@@ -7596,7 +7467,7 @@ double IndicesCollector::SB_ebuoyancy_3km(){
 
 double * processSounding(double *p_, double *h_, double *t_, double *d_, double *a_, double *v_, int length, double dz, Sounding **S, double* meanlayer_bottom_top, Vector storm_motion){
   *S = new Sounding(p_,h_,t_,d_,a_,v_,length, dz, meanlayer_bottom_top, storm_motion);
-  double * vec = new double[372];
+  double * vec = new double[382];
 
 // SB parcel
   vec[0]=(*S)->getIndicesCollectorPointer()->VSurfaceBasedCAPE();
@@ -8011,6 +7882,20 @@ double * processSounding(double *p_, double *h_, double *t_, double *d_, double 
   vec[370]=(*S)->getIndicesCollectorPointer()->SRH06_diff_LM();
   vec[371]=(*S)->getIndicesCollectorPointer()->SRH16_diff_RMLM();
 
+// ECAPE normalised value (E_tilde) and updraft radius for each parcel
+  {
+    double* (IndicesCollector::*ecape_fn[5])() = {
+      &IndicesCollector::SB_ECAPE, &IndicesCollector::ML_ECAPE, &IndicesCollector::MU_ECAPE,
+      &IndicesCollector::MU_ML_ECAPE, &IndicesCollector::MU500_ECAPE};
+    IndicesCollector* ic = (*S)->getIndicesCollectorPointer();
+    for (int k = 0; k < 5; k++) {
+      double* e = (ic->*ecape_fn[k])();
+      vec[372 + 2*k] = e[0];     // E_tilde
+      vec[372 + 2*k + 1] = e[1]; // updraft radius [m]
+      delete[] e;
+    }
+  }
+
   //vec[324]=(*S)->getIndicesCollectorPointer()->M05Height();
   //vec[325]=(*S)->getIndicesCollectorPointer()->M15Height();
   //vec[326]=(*S)->getIndicesCollectorPointer()->M20Height();
@@ -8337,8 +8222,9 @@ double * sounding_default2(double* pressure,
 //' @param accuracy accuracy of computations where 3 = high (slow), 2 = medium (recommended), 1 = low (fast)
 //' @param interpolate_step interpolation step to be used for vertical interpolation. Valid only if `accuracy` is set to 3 (default is 5 m)
 //' @param meanlayer_bottom_top (optional) vector of length 2 for bottom and top heights used for computing parcel starting parameters; default: 0, 500
-//' @param storm_motion (optional) for moving storms only - one can define vector of length two with
-//' wind speed (m/s) and wind directions (degrees) that will be used to compute adjusted SRH parameters
+//' @param storm_motion storm motion as a vector of length three: u and v components (m/s) and a flag
+//' (0 = use the given vector, 999 = no user-defined storm motion, i.e. Bunkers vectors are used).
+//' sounding_compute() builds this vector from a storm speed and direction, so most users should call it instead
 //' @examples 
 //' pressure = c(1000, 855, 700, 500, 300, 100, 10) 
 //' altitude = c(0, 1500, 2500, 6000, 8500, 12000, 25000)
@@ -8350,404 +8236,15 @@ double * sounding_default2(double* pressure,
 //'                  accuracy = 3,
 //'                  export_profile = 0,
 //'                  interpolate_step = 5,
-//'                  storm_motion = c(999, 999),
+//'                  storm_motion = c(999, 999, 999),
 //'                  meanlayer_bottom_top = c(0, 500))
 //' @useDynLib thunder
 //' @importFrom Rcpp evalCpp
 //' @export
-//' @return 
-//' \enumerate{
-//'  \item 	SB_CAPE
-//'  \item 	SB_CAPE_3km
-//'  \item 	SB_CAPE_HGL
-//'  \item 	SB_buoy
-//'  \item 	SB_buoy_HGL
-//'  \item 	SB_buoy_3km
-//'  \item 	SB_LI
-//'  \item 	SB_LI_M25
-//'  \item 	SB_LI_LCL_2km
-//'  \item 	SB_CIN
-//'  \item 	SB_CIN_4km
-//'  \item 	SB_LCL_hgt
-//'  \item 	SB_LFC_hgt
-//'  \item 	SB_EL_hgt
-//'  \item 	SB_LCL_tmp
-//'  \item 	SB_LFC_tmp
-//'  \item 	SB_EL_tmp
-//'  \item 	SB_cold_cloud
-//'  \item 	SB_warm_cloud
-//'  \item 	SB_equal_layer
-//'  \item 	SB_MIXR
-//'  \item 	SB_WMAXSHEAR
-//'  \item 	SB_E_CAPE
-//'  \item 	SB_E_CAPE_3km
-//'  \item 	SB_E_CAPE_HGL
-//'  \item 	SB_E_buoy
-//'  \item 	SB_E_buoy_HGL
-//'  \item 	SB_E_buoy_3km
-//'  \item 	SB_E_LI
-//'  \item 	SB_E_WMAXSHEAR
-//'  \item 	SB_E_WMAXSHEAR_HGL
-//'  \item 	SB_E_WMAXSHEAR_3km
-//'  \item 	ML_CAPE
-//'  \item 	ML_CAPE_3km
-//'  \item 	ML_CAPE_HGL
-//'  \item 	ML_buoy
-//'  \item 	ML_buoy_HGL
-//'  \item 	ML_buoy_3km
-//'  \item 	ML_LI
-//'  \item 	ML_LI_M25
-//'  \item 	ML_LI_LCL_2km
-//'  \item 	ML_CIN
-//'  \item 	ML_CIN_4km
-//'  \item 	ML_LCL_hgt
-//'  \item 	ML_LFC_hgt
-//'  \item 	ML_EL_hgt
-//'  \item 	ML_LCL_tmp
-//'  \item 	ML_LFC_tmp
-//'  \item 	ML_EL_tmp
-//'  \item 	ML_cold_cloud
-//'  \item 	ML_warm_cloud
-//'  \item 	ML_equal_layer
-//'  \item 	ML_MIXR
-//'  \item 	ML_WMAXSHEAR
-//'  \item 	ML_E_CAPE
-//'  \item 	ML_E_CAPE_3km
-//'  \item 	ML_E_CAPE_HGL
-//'  \item 	ML_E_buoy
-//'  \item 	ML_E_buoy_HGL
-//'  \item 	ML_E_buoy_3km
-//'  \item 	ML_E_LI
-//'  \item 	ML_E_WMAXSHEAR
-//'  \item 	ML_E_WMAXSHEAR_HGL
-//'  \item 	ML_E_WMAXSHEAR_3km
-//'  \item 	MU_CAPE
-//'  \item 	MU_CAPE_3km
-//'  \item 	MU_CAPE_HGL
-//'  \item 	MU_buoy
-//'  \item 	MU_buoy_HGL
-//'  \item 	MU_buoy_3km
-//'  \item 	MU_LI
-//'  \item 	MU_LI_M25
-//'  \item 	MU_LI_LCL_2km
-//'  \item 	MU_CIN
-//'  \item 	MU_CIN_4km
-//'  \item 	MU_LCL_hgt
-//'  \item 	MU_LFC_hgt
-//'  \item 	MU_EL_hgt
-//'  \item 	MU_LCL_tmp
-//'  \item 	MU_LFC_tmp
-//'  \item 	MU_EL_tmp
-//'  \item 	MU_cold_cloud
-//'  \item 	MU_warm_cloud
-//'  \item 	MU_equal_layer
-//'  \item 	MU_MIXR
-//'  \item 	MU_WMAXSHEAR
-//'  \item 	MU_E_CAPE
-//'  \item 	MU_E_CAPE_3km
-//'  \item 	MU_E_CAPE_HGL
-//'  \item 	MU_E_buoy
-//'  \item 	MU_E_buoy_HGL
-//'  \item 	MU_E_buoy_3km
-//'  \item 	MU_E_LI
-//'  \item 	MU_E_WMAXSHEAR
-//'  \item 	MU_E_WMAXSHEAR_HGL
-//'  \item 	MU_E_WMAXSHEAR_3km
-//'  \item 	MUML_CAPE
-//'  \item 	MUML_CAPE_3km
-//'  \item 	MUML_CAPE_HGL
-//'  \item 	MUML_buoy
-//'  \item 	MUML_buoy_HGL
-//'  \item 	MUML_buoy_3km
-//'  \item 	MUML_LI
-//'  \item 	MUML_LI_M25
-//'  \item 	MUML_LI_LCL_2km
-//'  \item 	MUML_CIN
-//'  \item 	MUML_CIN_4km
-//'  \item 	MUML_LCL_hgt
-//'  \item 	MUML_LFC_hgt
-//'  \item 	MUML_EL_hgt
-//'  \item 	MUML_LCL_tmp
-//'  \item 	MUML_LFC_tmp
-//'  \item 	MUML_EL_tmp
-//'  \item 	MUML_cold_cloud
-//'  \item 	MUML_warm_cloud
-//'  \item 	MUML_equal_layer
-//'  \item 	MUML_MIXR
-//'  \item 	MUML_WMAXSHEAR
-//'  \item 	MUML_E_CAPE
-//'  \item 	MUML_E_CAPE_3km
-//'  \item 	MUML_E_CAPE_HGL
-//'  \item 	MUML_E_buoy
-//'  \item 	MUML_E_buoy_HGL
-//'  \item 	MUML_E_buoy_3km
-//'  \item 	MUML_E_LI
-//'  \item 	MUML_E_WMAXSHEAR
-//'  \item 	MUML_E_WMAXSHEAR_HGL
-//'  \item 	MUML_E_WMAXSHEAR_3km
-//'  \item 	MU5_CAPE
-//'  \item 	MU5_CAPE_3km
-//'  \item 	MU5_CAPE_HGL
-//'  \item 	MU5_buoy
-//'  \item 	MU5_buoy_HGL
-//'  \item 	MU5_buoy_3km
-//'  \item 	MU5_LI
-//'  \item 	MU5_LI_M25
-//'  \item 	MU5_LI_LCL_2km
-//'  \item 	MU5_CIN
-//'  \item 	MU5_CIN_4km
-//'  \item 	MU5_LCL_hgt
-//'  \item 	MU5_LFC_hgt
-//'  \item 	MU5_EL_hgt
-//'  \item 	MU5_LCL_tmp
-//'  \item 	MU5_LFC_tmp
-//'  \item 	MU5_EL_tmp
-//'  \item 	MU5_cold_cloud
-//'  \item 	MU5_warm_cloud
-//'  \item 	MU5_equal_layer
-//'  \item 	MU5_MIXR
-//'  \item 	MU5_WMAXSHEAR
-//'  \item 	MU5_E_CAPE
-//'  \item 	MU5_E_CAPE_3km
-//'  \item 	MU5_E_CAPE_HGL
-//'  \item 	MU5_E_buoy
-//'  \item 	MU5_E_buoy_HGL
-//'  \item 	MU5_E_buoy_3km
-//'  \item 	MU5_E_LI
-//'  \item 	MU5_E_WMAXSHEAR
-//'  \item 	MU5_E_WMAXSHEAR_HGL
-//'  \item 	MU5_E_WMAXSHEAR_3km
-//'  \item 	LR_0500m
-//'  \item 	LR_01km
-//'  \item 	LR_03km
-//'  \item 	LR_04km
-//'  \item 	LR_06km
-//'  \item 	LR_16km
-//'  \item 	LR_24km
-//'  \item 	LR_26km
-//'  \item 	LR_36km
-//'  \item 	LR_26km_max
-//'  \item 	LR_500700
-//'  \item 	LR_500800
-//'  \item 	HGT_ISO_0
-//'  \item 	HGT_ISO_0_wetbulb
-//'  \item 	HGT_ISO_M10
-//'  \item 	HGT_ISO_M10_wetbulb  
-//'  \item 	HGT_MU
-//'  \item 	HGT_MUML
-//'  \item 	THETAE_delta
-//'  \item 	THETAE_delta_4km
-//'  \item 	THETAE_LCL_M10
-//'  \item 	THETAE_MU_M10
-//'  \item 	THETAE_01km
-//'  \item 	THETAE_02km
-//'  \item 	THETAE_LR_03km
-//'  \item 	THETAE_LR_14km
-//'  \item 	DCAPE
-//'  \item 	Cold_Pool_Strength
-//'  \item 	RH_01km
-//'  \item 	RH_02km
-//'  \item 	RH_14km
-//'  \item 	RH_25km
-//'  \item 	RH_36km
-//'  \item 	RH_HGL
-//'  \item 	RH_500850
-//'  \item 	RH_MU_LCL_3km
-//'  \item 	RH_MUML_LCL_3km
-//'  \item 	RH_MU5_LCL_3km
-//'  \item 	PRCP_WATER
-//'  \item 	PRCP_WATER_eff
-//'  \item 	Moisture_Flux_0500m
-//'  \item 	Moisture_Flux_SR
-//'  \item 	Moisture_Flux_SR_eff
-//'  \item 	MW_0500m
-//'  \item 	MW_01km
-//'  \item 	MW_02km
-//'  \item 	MW_03km
-//'  \item 	MW_06km
-//'  \item 	MW_13km
-//'  \item 	WS_LLmax
-//'  \item 	WS_MLmax
-//'  \item 	WS_ULmax
-//'  \item 	BS_0500m
-//'  \item 	BS_01km
-//'  \item 	BS_03km
-//'  \item 	BS_06km
-//'  \item 	BS_08km
-//'  \item 	BS_010km
-//'  \item 	BS_14km
-//'  \item 	BS_16km
-//'  \item 	BS_18km
-//'  \item 	BS_110km
-//'  \item 	BS_LLmax
-//'  \item 	BS_MLmax
-//'  \item 	BS_ULmax
-//'  \item 	BS_eff_SB
-//'  \item 	BS_eff_ML
-//'  \item 	BS_eff_MU
-//'  \item 	BS_eff_MUML
-//'  \item 	BS_eff_MU5
-//'  \item 	BS_0km_M10
-//'  \item 	BS_1km_M10
-//'  \item 	BS_ML_LCL_M10
-//'  \item 	BS_MUML_LCL_M10
-//'  \item 	BS_06km_smoothness
-//'  \item 	SRW_0500m_RM
-//'  \item 	SRW_0500m_LM
-//'  \item 	SRW_0500m_MW
-//'  \item 	SRW_0500m_CBV
-//'  \item 	SRW_01km_RM
-//'  \item 	SRW_01km_LM
-//'  \item 	SRW_01km_MW
-//'  \item 	SRW_03km_RM
-//'  \item 	SRW_03km_LM
-//'  \item 	SRW_03km_MW
-//'  \item 	SRW_36km_RM
-//'  \item 	SRW_36km_LM
-//'  \item 	SRW_36km_MW
-//'  \item 	SRW_HGL_RM
-//'  \item 	SRW_HGL_LM
-//'  \item 	SRW_HGL_MW
-//'  \item 	SRW_eff_RM
-//'  \item 	SRW_eff_LM
-//'  \item 	SRW_eff_MW
-//'  \item 	SRW_eff_CBV
-//'  \item 	Ventilation_16km_RM
-//'  \item 	Ventilation_16km_LM
-//'  \item 	Ventilation_16km_MW
-//'  \item 	Ventilation_36km_RM
-//'  \item 	Ventilation_36km_LM
-//'  \item 	Ventilation_36km_MW
-//'  \item 	Ventilation_HGL_RM
-//'  \item 	Ventilation_HGL_LM
-//'  \item 	Ventilation_HGL_MW
-//'  \item 	SRH_0100m_RM
-//'  \item 	SRH_0100m_LM
-//'  \item 	SRH_0100m_RM_G
-//'  \item 	SRH_0100m_LM_G
-//'  \item 	SRH_0500m_RM
-//'  \item 	SRH_0500m_LM
-//'  \item 	SRH_0500m_RM_G
-//'  \item 	SRH_0500m_LM_G
-//'  \item 	SRH_01km_RM
-//'  \item 	SRH_01km_LM
-//'  \item 	SRH_03km_RM
-//'  \item 	SRH_03km_LM
-//'  \item 	SRH_16km_RM
-//'  \item 	SRH_16km_LM
-//'  \item 	SRH_eff_1km_RM
-//'  \item 	SRH_eff_1km_LM
-//'  \item 	SRH_eff_3km_RM
-//'  \item 	SRH_eff_3km_LM
-//'  \item 	SV_0100m_RM
-//'  \item 	SV_0100m_LM
-//'  \item 	SV_0100m_RM_G
-//'  \item 	SV_0100m_LM_G
-//'  \item 	SV_0500m_RM
-//'  \item 	SV_0500m_LM
-//'  \item 	SV_0500m_RM_G
-//'  \item 	SV_0500m_LM_G
-//'  \item 	SV_01km_RM
-//'  \item 	SV_01km_LM
-//'  \item 	SV_03km_RM
-//'  \item 	SV_03km_LM
-//'  \item 	SV_0100m_RM_fra
-//'  \item 	SV_0100m_LM_fra
-//'  \item 	SV_0500m_RM_fra
-//'  \item 	SV_0500m_LM_fra
-//'  \item 	SV_01km_RM_fra
-//'  \item 	SV_01km_LM_fra
-//'  \item 	SV_03km_RM_fra
-//'  \item 	SV_03km_LM_fra
-//'  \item 	CA0500_RM
-//'  \item 	CA0500_LM
-//'  \item 	Bunkers_RM_A
-//'  \item 	Bunkers_RM_M
-//'  \item 	Bunkers_LM_A
-//'  \item 	Bunkers_LM_M
-//'  \item 	Bunkers_MW_A
-//'  \item 	Bunkers_MW_M
-//'  \item 	Bunkers_4_RM_A
-//'  \item 	Bunkers_4_RM_M
-//'  \item 	Bunkers_4_LM_A
-//'  \item 	Bunkers_4_LM_M
-//'  \item 	CBV_A
-//'  \item 	CBV_M
-//'  \item 	Corfidi_downwind_A
-//'  \item 	Corfidi_downwind_M
-//'  \item 	Corfidi_upwind_A
-//'  \item 	Corfidi_upwind_M
-//'  \item 	K_Index
-//'  \item 	TotalTotals_Index
-//'  \item 	STP_fix_RM
-//'  \item 	STP_fix_LM
-//'  \item 	STP_eff_RM
-//'  \item 	STP_eff_LM
-//'  \item 	SCP_fix_RM
-//'  \item 	SCP_fix_LM
-//'  \item 	SCP_eff_RM
-//'  \item 	SCP_eff_LM
-//'  \item 	SHIP
-//'  \item 	HSI
-//'  \item 	HSI_mod
-//'  \item 	DCP
-//'  \item 	DCP_eff
-//'  \item 	EHI_0500m_RM
-//'  \item 	EHI_0500m_LM
-//'  \item 	EHI_01km_RM
-//'  \item 	EHI_01km_LM
-//'  \item 	EHI_03km_RM
-//'  \item 	EHI_03km_LM
-//'  \item 	SHERBS3
-//'  \item 	SHERBE
-//'  \item 	SHERB_mod
-//'  \item 	DEI
-//'  \item 	DEI_eff
-//'  \item 	MU5_coldcape
-//'  \item 	BS_5004000m
-//'  \item 	BS_5004000m_2km_max
-//'  \item 	RH_ML_LCL_3km
-//'  \item 	RH_SB_LCL_3km
-//'  \item 	BS_01_HGL
-//'  \item 	BS_01_HGL_eff
-//'  \item 	BS_01_25
-//'  \item 	SV_36km_RM
-//'  \item 	SV_16km_RM
-//'  \item 	SV_36km_LM
-//'  \item 	SV_16km_LM
-//'  \item 	CV_01km_RM
-//'  \item 	CV_03km_RM
-//'  \item 	CV_36km_RM
-//'  \item 	CV_16km_RM
-//'  \item 	CV_01km_LM
-//'  \item 	CV_03km_LM
-//'  \item 	CV_36km_LM
-//'  \item 	CV_16km_LM
-//'  \item 	BS_5001500m
-//'  \item 	SRW_16km_RM
-//'  \item 	SRW_16km_LM
-//'  \item 	SRH_01km_16km_diff_RM
-//'  \item 	SRH_01km_16km_diff_LM
-//'  \item 	SRH_16km_diff_RMLM
-
-//////////////////////////////
-//'  \item 	HGT_ISO_M05
-//'  \item 	HGT_ISO_M15
-//'  \item 	HGT_ISO_M20
-//'  \item 	HGT_ISO_M25
-//'  \item 	HGT_ISO_M30
-//'  \item 	MU5_cold_cloud
-//'  \item 	MU5_equal_layer
-//'  \item 	BS_5002000m
-//'  \item 	BS_5003000m
-//'  \item 	BS_500_1000m_max
-//'  \item 	BS_13km
-//'  \item 	Ventilation_25km_RM
-//'  \item 	Ventilation_25km_LM
-//'  \item 	Ventilation_25km
-//'  \item 	Ventilation_16km
-//////////////////////////////
-//' }
+//' @return Numeric vector of convective parameters, in the same order as returned by
+//' sounding_compute(), which also attaches their names (see ?sounding_compute and the
+//' 'List of convective parameters' vignette for definitions). If `export_profile = 1`,
+//' the parameters are followed by the interpolated profile and parcel trajectories.
  // [[Rcpp::export]]
  
  Rcpp::NumericVector sounding_default(Rcpp::NumericVector pressure,
@@ -8783,7 +8280,7 @@ double * sounding_default2(double* pressure,
    int mulen,sblen,mllen,dnlen,mustart,mlstart;
    
    double *result = sounding_default2(p,h,t,d,a,v,size,&sret,q, interpolate_step, mlp, sm);
-   int reslen= 372;
+   int reslen= 382;
    int maxl=reslen;
    if(export_profile[0]==1){
      plen = sret->p->size();

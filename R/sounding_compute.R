@@ -179,7 +179,7 @@
 #'  \item 	HGT_ISO_0
 #'  \item 	HGT_ISO_0_wetbulb
 #'  \item 	HGT_ISO_M10
-#'  \item 	HGT_ISO_M10_wetbulb  
+#'  \item 	HGT_ISO_M10_wetbulb
 #'  \item 	HGT_MU
 #'  \item 	HGT_MUML
 #'  \item 	THETAE_delta
@@ -376,6 +376,16 @@
 #'  \item 	SRH_01km_16km_diff_RM
 #'  \item 	SRH_01km_16km_diff_LM
 #'  \item 	SRH_16km_diff_RMLM
+#'  \item 	SB_E_tilde
+#'  \item 	SB_E_radius
+#'  \item 	ML_E_tilde
+#'  \item 	ML_E_radius
+#'  \item 	MU_E_tilde
+#'  \item 	MU_E_radius
+#'  \item 	MUML_E_tilde
+#'  \item 	MUML_E_radius
+#'  \item 	MU5_E_tilde
+#'  \item 	MU5_E_radius
 
 #' }
 #'
@@ -390,7 +400,7 @@
 #' @param meanlayer_bottom_top (optional) vector of length 2 for bottom and top heights used for computing parcel starting parameters; default: 0, 500
 #' @param storm_motion (optional) for moving storms only - one can define vector of length two with
 #' wind speed (m/s) and wind directions (degrees) that will be used to compute adjusted SRH parameters
-#' @return Named vector of 300+ convective indices
+#' @return Named vector of 382 convective indices
 #' @export 
 #' @examples
 #' old_options = options(scipen = 99) 
@@ -602,7 +612,7 @@ sounding_compute = function(pressure, altitude, temp, dpt, wd, ws,
 "HGT_ISO_0",
 "HGT_ISO_0_wetbulb",
 "HGT_ISO_M10",
-"HGT_ISO_M10_wetbulb  ",
+"HGT_ISO_M10_wetbulb",
 "HGT_MU",
 "HGT_MUML",
 "THETAE_delta",
@@ -798,6 +808,16 @@ sounding_compute = function(pressure, altitude, temp, dpt, wd, ws,
 "SRW_16km_LM",
 "SRH_01km_16km_diff_RM",
 "SRH_01km_16km_diff_LM",
-"SRH_16km_diff_RMLM")
+"SRH_16km_diff_RMLM",
+"SB_E_tilde",
+"SB_E_radius",
+"ML_E_tilde",
+"ML_E_radius",
+"MU_E_tilde",
+"MU_E_radius",
+"MUML_E_tilde",
+"MUML_E_radius",
+"MU5_E_tilde",
+"MU5_E_radius")
 return(tmp)
 }
