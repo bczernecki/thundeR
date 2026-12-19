@@ -1,8 +1,8 @@
-#'
-#' ECAPE parcel trace calculation procedure 
-#' 
+#
+# ECAPE parcel trace calculation procedure 
+# 
 
-#' CONSTANTS
+# CONSTANTS
 Rd=287.04 #dry gas constant
 Rv=461.5 #water vapor gas constant
 epsilon=Rd/Rv

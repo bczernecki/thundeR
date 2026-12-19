@@ -14,6 +14,8 @@ on:
 
 name: valgrind
 
+permissions: read-all
+
 jobs:
   valgrind-check:
 
@@ -22,7 +24,7 @@ jobs:
     name: valgrind-check
 
     steps:
-      - uses: actions/checkout@v2
+      - uses: actions/checkout@v6
 
       - name: Check with valgrind
         run: bash inst/tools/valgrind-check.sh
@@ -37,7 +39,7 @@ jobs:
 
       - name: Upload valgrind results
         if: always()
-        uses: actions/upload-artifact@main
+        uses: actions/upload-artifact@v6
         with:
           name: valgrind-results
           path: valgrind-check

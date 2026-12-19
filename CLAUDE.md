@@ -12,13 +12,13 @@ No build tooling beyond standard R package tooling. These are the usual commands
 
 - Install locally: `R CMD INSTALL .` or `remotes::install_local(".")`
 - Recompile after C++ changes: `Rcpp::compileAttributes()` (regenerates `R/RcppExports.R` and `src/RcppExports.cpp`; both are generated, never hand-edit them), then reinstall.
-- Regenerate man pages / NAMESPACE from roxygen comments: `roxygen2::roxygenise()` (the package uses RoxygenNote 7.2.3).
+- Regenerate man pages / NAMESPACE from roxygen comments: `roxygen2::roxygenise()` (the package uses RoxygenNote 7.3.3).
 - Run all tests: `testthat::test_local()` or `R CMD check`
 - Run one test file: `testthat::test_file("tests/testthat/test-sounding_compute.R")` (after `devtools::load_all()` so the compiled code is loaded)
 - Full check as in CI: `R CMD build . && R CMD check thunder_*.tar.gz`
 - Valgrind check (needs Docker): `bash inst/tools/valgrind-check.sh`
 
-CI (`.github/workflows/`) runs R-CMD-check on macOS, Windows, and Ubuntu (R release, devel, 3.6), plus valgrind, html5 validation, and pkgdown.
+CI (`.github/workflows/`) runs R-CMD-check on macOS, Windows, and Ubuntu (R release, devel, oldrel-1; warnings fail the build), plus valgrind, an HTML5 manual check on R-devel (NOTEs fail the build), and pkgdown (deploys to `gh-pages` from `master`). Workflows follow the upstream `r-lib/actions` v2 examples.
 
 ## Architecture
 

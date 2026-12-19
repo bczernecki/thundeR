@@ -46,8 +46,8 @@ Typ Get(vector<Typ> *lista, int index){
 
 double sign(double x){
   if (x > 0) return 1;
-  else if (x < 0) return -1;
-  else if (x == 0) return 0;
+  if (x < 0) return -1;
+  return 0; // zero or NaN
 }
 
 double computeMean(const vector<double>& arr){ 
@@ -2782,7 +2782,6 @@ void Thermodynamics::prepareMeanLayer()
 {
   if (n == 0) n = 1;
   mh /= n;
-  mp = mp; 
   mt /= n;
   md /= n;
   mmr /= n;
@@ -8264,7 +8263,16 @@ double * sounding_default2(double* pressure,
    double * mlp = new double [2];
    mlp[0] = meanlayer_bottom_top[0];
    mlp[1] = meanlayer_bottom_top[1];
-   Vector sm = Vector(storm_motion[0],storm_motion[1],storm_motion[2]);
+   // storm_motion is c(u, v, flag); a length-2 c(999, 999) is accepted as "no storm motion"
+   double sm_flag;
+   if (storm_motion.size() >= 3) {
+     sm_flag = storm_motion[2];
+   } else if (storm_motion.size() == 2 && storm_motion[0] == 999 && storm_motion[1] == 999) {
+     sm_flag = 999;
+   } else {
+     Rcpp::stop("storm_motion must be a vector of length 3: c(u, v, flag), or c(999, 999, 999) for no storm motion");
+   }
+   Vector sm = Vector(storm_motion[0],storm_motion[1],sm_flag);
    
    double *p = new double[size], *h=new double[size], *d=new double[size],*t=new double[size], *a= new double[size], *v=new double[size];
    for(int i=0; i<size;i++){

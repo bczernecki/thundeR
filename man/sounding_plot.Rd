@@ -19,6 +19,7 @@ sounding_plot(
   DCAPE = FALSE,
   meanlayer_bottom_top = c(0, 500),
   storm_motion = c(999, 999),
+  ECAPE = FALSE,
   ...
 )
 }
@@ -51,6 +52,8 @@ sounding_plot(
 
 \item{storm_motion}{(optional) for moving storms only - one can define vector of length two with
 wind speed [m/s] and wind directions [degrees] that will be used to compute adjusted SRH parameters}
+
+\item{ECAPE}{(optional) draws entrainment CAPE (ECAPE) parcel and related parameters}
 
 \item{...}{extra graphical arguments to be added}
 }
