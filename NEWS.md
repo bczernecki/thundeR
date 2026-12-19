@@ -14,6 +14,7 @@
 * `sounding_export()` no longer triggers `subscript out of bounds` warnings and handles the `storm_motion` argument in the same way as `sounding_compute()`
 * Fixed reads from empty containers in the C++ module
 * `sounding_default()` no longer reads past the end of a length-2 `storm_motion` vector: `c(999, 999)` is accepted as "no storm motion", and any other vector shorter than 3 now gives an error
+* `get_sounding()` fails gracefully: when no data can be downloaded it shows a message and returns `NULL` instead of throwing `argument is of length zero`
 * The package now requires R >= 4.0.0 (previously 3.5.0)
 * Continuous integration moved to the current `r-lib/actions` workflows (R release, devel and oldrel-1 on macOS, Windows and Ubuntu); the HTML5 manual check workflow was restored
 * Fixed `WS_LLmax`, `WS_MLmax`, `WS_ULmax`, `BS_LLmax`, `BS_MLmax`, `BS_ULmax` and `BS_5004000m_2km_max`, which read the surface wind instead of most of the intended heights; the maximum is now taken over all interpolated levels in the layer

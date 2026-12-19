@@ -399,7 +399,10 @@ public:
   
   InfoCollector()
   {
+    this->h0 = 0;
+    this->p0 = 0;
     this->iLine = false;
+    this->cache = nullptr;
   }
   
   void putLine(int i, double p, double h, double t, double d, double a, double v)

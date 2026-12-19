@@ -10,7 +10,8 @@
 #' @param hh hour - single number (e.g. 0)
 #' @param metadata - logical, whether to return metadata of downloaded sounding; default FALSE
 #' 
-#' @return Returns two lists with values described at: weather.uwyo.edu ; The first list contains:
+#' @return If the data cannot be downloaded (service unavailable, wrong `wmo_id` or date), a message is shown and
+#' `NULL` is returned (invisibly). Otherwise returns two lists with values described at: weather.uwyo.edu ; The first list contains:
 #' \enumerate{
 #'  \item pressure - pressure [hPa]
 #'  \item altitude - altitude [meters]
@@ -33,7 +34,7 @@
 #'                          mm = 8, 
 #'                          dd = 20, 
 #'                          hh = 12)
-#'   head(profile)
+#'   if (!is.null(profile)) head(profile)
 #'   
 #' }
 
@@ -61,7 +62,13 @@ get_sounding = function(wmo_id, yy, mm, dd, hh, metadata = FALSE) {
     i = i + 1
   }
   
-  if ((!is.null(sounding_data)) & (ncol(sounding_data[[1]]) > 0)) {
+  if (is.null(sounding_data) || ncol(sounding_data[[1]]) == 0) {
+    message("No sounding data could be downloaded from the University of Wyoming service. ",
+            "The service may be temporarily unavailable; please try again later.")
+    return(invisible(NULL))
+  }
+
+  if (ncol(sounding_data[[1]]) > 0) {
   
     colnames(sounding_data[[1]]) = c("pressure", "altitude", "temp", "dpt",
                                      "rh", "mixr", "wd", "ws", "thta", "thte", "thtv")

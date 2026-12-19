@@ -23,7 +23,8 @@ get_sounding(wmo_id, yy, mm, dd, hh, metadata = FALSE)
 \item{metadata}{- logical, whether to return metadata of downloaded sounding; default FALSE}
 }
 \value{
-Returns two lists with values described at: weather.uwyo.edu ; The first list contains:
+If the data cannot be downloaded (service unavailable, wrong `wmo_id` or date), a message is shown and
+`NULL` is returned (invisibly). Otherwise returns two lists with values described at: weather.uwyo.edu ; The first list contains:
 \enumerate{
  \item pressure - pressure [hPa]
  \item altitude - altitude [meters]
@@ -47,7 +48,7 @@ In case of problems with downloading the chosen dataset the url is checked 5 tim
                          mm = 8, 
                          dd = 20, 
                          hh = 12)
-  head(profile)
+  if (!is.null(profile)) head(profile)
   
 }
 }
